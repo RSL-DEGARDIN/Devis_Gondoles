@@ -991,6 +991,20 @@ tr.grp td { padding-top: 14px; font: 600 15px var(--f-display); letter-spacing: 
       const o = new T.Mesh(geo, under === fm ? fm : [fm, fm, fm, under, fm, fm]); // faces du pavé : +x −x +y −y +z −z
       o.receiveShadow = true; o.castShadow = !cb; floor.add(o);
     };
+    // Trémie : vrai trou lu dans le plancher du fournisseur (quand un OBJ est chargé), pas un calcul d'emprise d'escalier. Sans OBJ : plancher plein.
+    let tremies = [];
+    try { if (opt.obj) tremies = objTremies(T, M, opt.obj); } catch (e) { tremies = []; }
+    const minus = (r, h) => { // r privé de son intersection avec h : 0 à 4 morceaux
+      const x0 = Math.max(r[0], h[0]), y0 = Math.max(r[1], h[1]), x1 = Math.min(r[2], h[2]), y1 = Math.min(r[3], h[3]);
+      if (x0 >= x1 || y0 >= y1) return [r];
+      const out = [];
+      if (r[0] < x0) out.push([r[0], r[1], x0, r[3]]);
+      if (x1 < r[2]) out.push([x1, r[1], r[2], r[3]]);
+      if (r[1] < y0) out.push([x0, r[1], x1, y0]);
+      if (y1 < r[3]) out.push([x0, y1, x1, r[3]]);
+      return out;
+    };
+    const drawSlab = r => tremies.reduce((rs, h) => rs.flatMap(x => minus(x, h)), [r]).forEach(slab);
     // Rectangles agrandis du débord, puis réunis en bandes sans recouvrement (sinon les faces confondues scintillent aux jonctions)
     // Bords à moins de 60 mm fusionnés sur le plus proche du centre : les bandes au droit des poteaux dépassent de 35 à 45 mm
     // la face des lisses et laissaient un ergot dans les angles.
@@ -1006,9 +1020,9 @@ tr.grp td { padding-top: 14px; font: 600 15px var(--f-display); letter-spacing: 
       for (let i = 0; i + 1 < xs.length; i++) {
         const cx = (xs[i] + xs[i + 1]) / 2;
         if (big.some(r => cx > r[0] && cx < r[2] && cy > r[1] && cy < r[3])) { if (run) run[2] = xs[i + 1]; else run = [xs[i], ys[j], xs[i + 1], ys[j + 1]]; }
-        else if (run) { slab(run); run = null; }
+        else if (run) { drawSlab(run); run = null; }
       }
-      if (run) slab(run);
+      if (run) drawSlab(run);
     }
     g.add(floor);
     if (opt.obj) supplier(T, M, g, floor, opt.obj, mat, top);
@@ -1123,6 +1137,56 @@ tr.grp td { padding-top: 14px; font: 600 15px var(--f-display); letter-spacing: 
   // mode : 'sol' (emprise des murs et poteaux posée au sol, comme le plan), 'opaque', sinon translucide
   // Modèle 3D exporté par le fournisseur (OBJ, une pièce nommée par objet) à la place de notre structure.
   // On garde notre plancher (calepinage, caillebotis, dessous blanc) et nos garde-corps si l'export n'en a pas.
+  // Vraies trémies lues dans le plancher du fournisseur : son dessus est pavé de panneaux rectangulaires ; une trémie = cellule(s) vide(s) enfermée(s) par des panneaux (jamais une encoche de bord). Résultat en coordonnées plan (mm).
+  // shortcut: suppose un plancher pavé de grands panneaux (cas bois/agglo). Un plancher sans grands panneaux (caillebotis maillé fin) ne donne pas de trémie — à revoir si un export caillebotis a une trémie.
+  function objTremies(T, M, obj) {
+    const meshes = []; obj.traverse(o => { if (o.isMesh) meshes.push(o); });
+    const poles = [];
+    for (const o of meshes) if (/^POLE-TUBE-FLA-POLE/.test(o.name)) { o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new T.Vector3()); poles.push([c.x, c.z]); }
+    const J = M.poles.map(p => [p.cx * K, p.cy * K]);
+    if (!poles.length || poles.length !== J.length) return []; // pas le même projet / pas de recalage fiable
+    const mean = a => [0, 1].map(i => a.reduce((s, v) => s + v[i], 0) / a.length);
+    const [jx, jz] = mean(J), [ox, oz] = mean(poles), dx = jx - ox, dz = jz - oz; // même recalage que supplier()
+    // panneaux : quads horizontaux du niveau supérieur du plancher
+    let topY = -Infinity; const quads = [];
+    for (const o of meshes) {
+      if (!/^FLOOR/.test(o.name) || /RECEPTION|LANDING/.test(o.name)) continue;
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i + 2 < p.count; i += 3) {
+        const ys = [0, 1, 2].map(k => p.getY(i + k));
+        if (Math.max(...ys) - Math.min(...ys) > 1e-3) continue; // triangle non horizontal (chant du panneau)
+        const xs = [0, 1, 2].map(k => p.getX(i + k)), zs = [0, 1, 2].map(k => p.getZ(i + k));
+        quads.push([ys[0], Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]);
+        topY = Math.max(topY, ys[0]);
+      }
+    }
+    const rects = quads.filter(q => q[0] > topY - 1e-3 && (q[2] - q[1]) * (q[4] - q[3]) > 0.1); // grands panneaux du dessus
+    if (rects.length < 4) return [];
+    // treillis des bords de panneaux
+    const uniq = a => [...new Set(a.map(v => +v.toFixed(4)))].sort((p, q) => p - q);
+    const xe = uniq(rects.flatMap(r => [r[1], r[2]])), ze = uniq(rects.flatMap(r => [r[3], r[4]]));
+    const nx = xe.length - 1, nz = ze.length - 1;
+    if (nx < 1 || nz < 1 || nx * nz > 4000) return []; // garde-fou : maillage trop fin
+    const bi = (arr, v) => { v = +v.toFixed(4); let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v - 1e-6) lo = m + 1; else hi = m; } return lo; };
+    const present = new Set();
+    for (const r of rects) { const i0 = bi(xe, r[1]), i1 = bi(xe, r[2]), j0 = bi(ze, r[3]), j1 = bi(ze, r[4]); for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) present.add(i * nz + j); }
+    const absent = (i, j) => !present.has(i * nz + j);
+    // remplissage depuis le bord : les cellules vides atteintes sont « dehors », les autres vides sont des trémies
+    const outside = new Set(), st = [];
+    for (let i = 0; i < nx; i++) for (const j of [0, nz - 1]) if (absent(i, j)) st.push([i, j]);
+    for (let j = 0; j < nz; j++) for (const i of [0, nx - 1]) if (absent(i, j)) st.push([i, j]);
+    while (st.length) { const [i, j] = st.pop(), k = i * nz + j; if (outside.has(k) || !absent(i, j)) continue; outside.add(k); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + di, nj = j + dj; if (ni >= 0 && ni < nx && nj >= 0 && nj < nz) st.push([ni, nj]); } }
+    // composantes connexes des cellules enfermées = trémies distinctes
+    const seen = new Set(), out = [];
+    for (let i0 = 0; i0 < nx; i0++) for (let j0 = 0; j0 < nz; j0++) {
+      if (!absent(i0, j0) || outside.has(i0 * nz + j0) || seen.has(i0 * nz + j0)) continue;
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; const s2 = [[i0, j0]];
+      while (s2.length) { const [i, j] = s2.pop(), k = i * nz + j; if (seen.has(k) || !absent(i, j) || outside.has(k)) continue; seen.add(k); x0 = Math.min(x0, xe[i]); x1 = Math.max(x1, xe[i + 1]); z0 = Math.min(z0, ze[j]); z1 = Math.max(z1, ze[j + 1]); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + di, nj = j + dj; if (ni >= 0 && ni < nx && nj >= 0 && nj < nz) s2.push([ni, nj]); } }
+      out.push([(x0 + dx) / K, (z0 + dz) / K, (x1 + dx) / K, (z1 + dz) / K]); // OBJ (m) -> plan (mm)
+    }
+    return out;
+  }
+
   function supplier(T, M, g, floor, obj, mat, top) {
     const meshes = [], poles = [];
     obj.traverse(o => { if (o.isMesh) meshes.push(o); });
@@ -1346,6 +1410,7 @@ tr.grp td { padding-top: 14px; font: 600 15px var(--f-display); letter-spacing: 
   const api = { build, dims, building, plaques };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MEZZ3D = api;
 })(this);
+
 </script>
 <script>
 const PRESETS = [];
