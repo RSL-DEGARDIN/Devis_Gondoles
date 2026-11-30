@@ -76,6 +76,10 @@ button,input,select{font:inherit;color:inherit}
 .sw input[type=color]{width:30px;height:26px;padding:0 2px;border:1px solid var(--line);border-radius:4px;background:var(--raise);cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts .btn{padding:5px 9px;font-size:14px}
+.selhead{position:sticky;top:-14px;z-index:2;display:flex;flex-direction:column;gap:10px;margin:-14px -14px 0;padding:14px 14px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.selbar{display:flex;flex-wrap:wrap;gap:5px}
+.selbar .btn{padding:5px 7px;font-size:14px}
+.selbar .btn.icon{margin-left:auto}
 .readout{font:500 13px/1.5 var(--f-num);color:var(--fg);font-variant-numeric:tabular-nums;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .keys{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:13px;color:var(--muted)}
 .keys kbd{font:500 11px var(--f-num);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--fg);background:var(--raise)}
@@ -578,7 +582,7 @@ function finishDraft(){
   if(!draft)return;
   if((draft.type==='wall'||draft.type==='line')&&draft.pts.length>=2){
     const d=defaults[draft.type],closed=!!draft.closed&&draft.pts.length>=3;
-    if(draft.type==='wall')addItem({type:'wall',pts:draft.pts,closed,thick:d.thick,just:d.just,color:d.color});
+    if(draft.type==='wall')addItem({type:'wall',pts:draft.pts,closed,thick:d.thick,just:d.just,color:d.color,height:d.height});
     else addItem({type:'line',pts:draft.pts,closed,color:d.color,width:d.width,dash:d.dash,fill:closed?d.fill:'none',label:'',showArea:closed});
   }
   draft=null;typed='';renderAll();
@@ -766,18 +770,22 @@ function fld(f,v,s){
   return '';
 }
 const btn=(act,lab,cls='')=>`<button type="button" class="btn ${cls}" data-act="${act}">${lab}</button>`;
+const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// titre + actions de la sélection, collés en haut du panneau pendant le défilement
+const selHead=title=>`<div class="selhead"><h2>${title}</h2><div class="selbar">${btn('dup','Dupliquer')}${btn('front','Devant')}${btn('back','Derrière')}<button type="button" class="btn danger icon" data-act="del" title="Supprimer (Suppr)" aria-label="Supprimer">${TRASH}</button></div></div>`;
 function refreshPanel(){
   const its=selItems();let h='';specs={};
   if(its.length===1){const it=its[0];specs.item=SPEC[it.type].filter(f=>!(f.k==='fill'&&it.type==='line'&&!it.closed));
-    h+=`<h2>${it.type==='opening'?KINDS.find(k=>k[0]===it.kind)[1]:it.type==='rect'&&it.cross?'Poteau':TYPE_NAME[it.type]}</h2>`;
-    h+=extraTop(it);h+=specs.item.map(f=>fld(f,it[f.k],'item')).join('');h+=extraBottom(it);
-    h+=`<div class="acts">${btn('dup','Dupliquer')}${btn('front','Devant')}${btn('back','Derrière')}${btn('del','Supprimer','danger')}</div>`}
-  else if(its.length>1){specs.item=[fCol];h+=`<h2>${its.length} éléments</h2>`+fld(fCol,its[0].color,'item');
-    h+=`<p class="hint">Glissez pour déplacer l'ensemble, flèches pour décaler du pas (Maj ×10).</p><div class="acts">${btn('dup','Dupliquer')}${btn('front','Devant')}${btn('back','Derrière')}${btn('del','Supprimer','danger')}</div>`}
+    h+=selHead(it.type==='opening'?KINDS.find(k=>k[0]===it.kind)[1]:it.type==='rect'&&it.cross?'Poteau':TYPE_NAME[it.type]);
+    h+=extraTop(it);h+=specs.item.map(f=>fld(f,it[f.k],'item')).join('');h+=extraBottom(it)}
+  else if(its.length>1){specs.item=[fCol];h+=selHead(`${its.length} éléments`)+fld(fCol,its[0].color,'item');
+    h+=`<p class="hint">Glissez pour déplacer l'ensemble, flèches pour décaler du pas (Maj ×10).</p>`}
   else{const t=TOOLS.find(x=>x&&x[0]===tool);h+=`<h2>${t[1]}</h2><p class="hint">${HINTS[tool]}</p>`;
     if(DSPEC[tool]){specs.def=DSPEC[tool];h+=`<h3>Réglages de l'outil</h3>`+specs.def.map(f=>fld(f,defaults[tool][f.k],'def')).join('')}
-    specs.doc=[num('textSize','Taille des textes par défaut')];
-    h+=`<h3>Plan</h3>`+fld(specs.doc[0],state.textSize,'doc')+`<div class="readout">${state.items.length} élément${state.items.length>1?'s':''} · cotes en mm</div>`;
+    specs.doc=[num('textSize','Taille des textes par défaut'),num('wallH','Hauteur de tous les murs','mm',{ph:'variable'})];
+    const hs=[...new Set(state.items.filter(i=>i.type==='wall').map(i=>+i.height||3000))];
+    h+=`<h3>Plan</h3>`+fld(specs.doc[0],state.textSize,'doc')+fld(specs.doc[1],hs.length?(hs.length===1?hs[0]:null):defaults.wall.height,'doc')
+      +`<p class="hint">Change d'un coup la hauteur de tous les murs pour la vue 3D. Les poteaux et le mur au-dessus des portes suivent.</p><div class="readout">${state.items.length} élément${state.items.length>1?'s':''} · cotes en mm</div>`;
     h+=`<h3>Raccourcis</h3><ul class="keys"><li><kbd>Entrée</kbd> valide une longueur tapée</li><li><kbd>Maj</kbd> inverse l'orthogonal · <kbd>Alt</kbd> sans accroche</li><li><kbd>Espace</kbd>+glisser ou clic molette : déplacer la vue</li><li><kbd>Ctrl Z</kbd> annuler · <kbd>Ctrl D</kbd> dupliquer · <kbd>Suppr</kbd> effacer</li><li><kbd>Échap</kbd> termine ou désélectionne · <kbd>Début</kbd> tout voir</li></ul>`}
   panel.innerHTML=h;
 }
@@ -809,6 +817,7 @@ function setField(s,k,v){
     if(k==='closed'&&it.type==='line'&&v&&it.fill==null)it.fill='none';
     it[k]=v;const dk=DEF_KEY(it);if(['color','fill','width','dash','thick','just'].includes(k)&&defaults[dk]&&k in defaults[dk]&&!(it.type==='opening'&&k==='width')){defaults[dk][k]=v;store.set('plancote.defaults',defaults)}}
   else if(s==='def'){defaults[tool][k]=v;store.set('plancote.defaults',defaults)}
+  else if(s==='doc'&&k==='wallH'){if(v>0){for(const it of state.items)if(it.type==='wall')it.height=v;defaults.wall.height=v;store.set('plancote.defaults',defaults)}}
   else if(s==='doc')state[k]=v||150;
   else if(s==='seg'){const it=selItems()[0];if(it)setSegLen(it,+k.slice(1),v)}
   else if(s==='dist'){const it=selItems()[0];if(it)setOpeningDist(it,k==='da'?'a':'b',v)}
@@ -1048,5 +1057,6 @@ buildTools();syncSettings();
   else loadPlan(examplePlan())}
 W=sheet.clientWidth||800;H=sheet.clientHeight||600;fit();setTool('select');
 </script>
+
 
 </body></html>
