@@ -667,7 +667,7 @@
       <div class="form-field full"><label for="cMsg">Message (facultatif)</label><textarea id="cMsg" placeholder="Précisions, délai, lieu de livraison…"></textarea></div>
     </div>
     <div class="save-box">
-      <input type="file" id="fileOpen" accept=".rsl,.json" style="display:none">
+      <input type="file" id="fileOpen" accept=".rsl,.json,application/json,application/octet-stream" style="display:none">
       <p class="save-hint">Le projet (gondoles, plan, coordonnées) est enregistré dans un petit fichier .rsl, dans le dossier de votre choix. Rouvrez-le un autre jour pour tout retrouver et continuer à modifier. Le lien 3D permet au client de visualiser et faire tourner son projet (sans ses coordonnées).</p>
     </div>
     <p class="send-note">Le bouton email ouvre votre messagerie pré-remplie, adressée à RSL. Sinon, « Copier ma demande » et collez dans un email à s.degardin@rsl.eu.</p>
@@ -825,7 +825,7 @@
     <span class="sep"></span>
     <button type="button" class="cb" id="cfgUndo" title="Annuler (Ctrl+Z)" disabled><span class="ico">↶</span></button>
     <button type="button" class="cb" id="cfgRedo" title="Rétablir (Ctrl+Y)" disabled><span class="ico">↷</span></button>
-    <button type="button" class="cb" id="cfgFit" title="Recentrer la vue"><span class="ico">⤢</span></button>
+    <button type="button" class="cb" id="cfgFit" title="Ajuster la vue sur toute l'implantation (gondoles + bâtiment)"><span class="ico">⤢</span>Ajuster</button>
     <button type="button" class="cb" id="cfgLight" title="Allumer / éteindre la lumière (ombres)"><span class="ico">💡</span><span id="cfgLightTxt">Lumière</span></button>
     <span class="sp"></span>
     <button type="button" class="cb" id="cfgPdf"><span class="ico">⭳</span>Devis PDF</button>
@@ -1027,10 +1027,19 @@ const tabsAt=(g,b)=>(g.tb&&g.tb[b])||g.tabProfs||[];   // tablettes intermédiai
 let faceSide=0;   // face en cours d'édition (0 avant, 1 arrière)
 const bkOf=g=>g.face==="DF"&&g.bk?g.bk:g;
 const perfoAt=(g,b,k,back)=>{const h=back?bkOf(g):g, o=h.fp&&h.fp[b+":"+k];return o?o==="FP":h.f==="FP";};
-const fdEdit=g=>{ if(g.face!=="DF") return g; if(!g.bk) g.bk={f:g.f,fp:g.fp?{...g.fp}:undefined}; return faceSide?g.bk:g; };   // titulaire à modifier ; sépare les 2 faces avant toute modif
+const fdEdit=g=>{ if(g.face!=="DF") return g; if(!g.bk){ g.bk={f:g.f,fp:g.fp?{...g.fp}:undefined}; if(!faceSide) g._fresh=true; } return faceSide?g.bk:g; };   // titulaire à modifier ; sépare les 2 faces avant toute modif
 const fdView=g=>faceSide&&g.face==="DF"?bkOf(g):g;
 function lenTxt(g,x="x"){const c=new Map();baysOf(g).forEach(m=>c.set(m,(c.get(m)||0)+1));return [...c].map(([m,n])=>n+x+m).join(" + ");}
+function perfoFollow(g){   // double-face : un fond avant passé en perforé entraîne la face arrière (par défaut, modifiable ensuite) ; passer en lisse ne touche pas l'arrière
+  if(!g._fresh) return; delete g._fresh; if(g.face!=="DF"||!g.bk) return;
+  const b=g.bk, fp={...(b.fp||{})}; let all=true;
+  for(let i=0;i<g.len;i++) for(let k=0;k<n4Of(g,i);k++){
+    if(perfoAt(g,i,k,false)&&!perfoAt(g,i,k,true)) fp[i+":"+k]="FP";
+    if(!(fp[i+":"+k]?fp[i+":"+k]==="FP":b.f==="FP")) all=false; }
+  if(all){ b.f="FP"; delete b.fp; } else b.fp=fp;
+}
 function tidyBays(g){   // range ms / fp : uniforme -> g.m seul ; supprime les fonds identiques au choix général
+  perfoFollow(g);
   const a=baysOf(g); g.m=a[0];
   if(a.every(v=>v===a[0])) delete g.ms; else g.ms=a;
   if(g.hs){ const ha=hAll(g); g.h=ha[0]; if(ha.every(v=>v===ha[0])) delete g.hs; else g.hs=ha; }
@@ -1529,8 +1538,19 @@ function importerBatiment(d){
   const b=nettoyerBatiment(d); if(!b){ alert("Ce fichier PlanCoté ne contient pas de bâtiment exploitable."); return; }
   if(batiment&&!confirm("Remplacer le bâtiment actuel par « "+(b.name||"PlanCoté")+" » ?")) return;
   setBatiment(b); document.getElementById("welcome").classList.add("hidden");
+  // les coordonnées PlanCoté sont absolues (ex. 114 m) : des gondoles restées près de l'origine seraient hors écran
+  // → on les ramène dans le bâtiment (coin haut-gauche + 1 m, pas de 25 cm) ; celles déjà dans/près du bâtiment ne bougent pas
+  let deplacees=false;
+  if(gondoles.length){
+    const bb=batimentBox(); let a=1e9,c=1e9,e=-1e9,f=-1e9;
+    gondoles.forEach(g=>{ const fp=footprint(g); a=Math.min(a,g.x); c=Math.min(c,g.y); e=Math.max(e,g.x+fp.w); f=Math.max(f,g.y+fp.h); });
+    if(e<bb.x0-5||a>bb.x1+5||f<bb.y0-5||c>bb.y1+5){
+      const dx=Math.round((bb.x0+1-a)*4)/4, dy=Math.round((bb.y0+1-c)*4)/4;
+      gondoles.forEach(g=>{ g.x+=dx; g.y+=dy; }); notes.forEach(n=>{ n.x+=dx; n.y+=dy; }); deplacees=true;
+    }
+  }
   if(!document.body.classList.contains("cfg-open")) setMode("plan");
-  renderAll(); fitView(); flashMsg("Bâtiment importé : "+(b.name||"PlanCoté"));
+  renderAll(); fitView(); flashMsg("Bâtiment importé : "+(b.name||"PlanCoté")+(deplacees?" — gondoles replacées dans le bâtiment":""));
 }
 function noteBox(n,fs){ const lines=String(n.t).split("\n"); return {lines,w:Math.max(...lines.map(l=>l.length))*fs*0.58+12,h:lines.length*fs*1.25+8}; }
 function drawNote(n){
@@ -1761,7 +1781,7 @@ function fitView(){
   gondoles.forEach(g=>{const fp=footprint(g);mnX=Math.min(mnX,g.x);mnY=Math.min(mnY,g.y);mxX=Math.max(mxX,g.x+fp.w);mxY=Math.max(mxY,g.y+fp.h);});
   if(bb){mnX=Math.min(mnX,bb.x0);mnY=Math.min(mnY,bb.y0);mxX=Math.max(mxX,bb.x1);mxY=Math.max(mxY,bb.y1);}
   const pad=1,spanX=(mxX-mnX)+2*pad,spanY=(mxY-mnY)+2*pad;
-  view.ppm=Math.max(18,Math.min(120,Math.min(W/spanX,Hn/spanY)));
+  view.ppm=Math.max(4,Math.min(120,Math.min(W/spanX,Hn/spanY)));
   view.ox=(W-(mxX+mnX)*view.ppm)/2;view.oy=(Hn-(mxY+mnY)*view.ppm)/2;renderPlan();
 }
 
@@ -2418,14 +2438,20 @@ async function enregistrerProjet(){
     try{
       const h=await window.showSaveFilePicker({suggestedName:nom,types:[{description:"Projet gondoles RSL",accept:{"application/octet-stream":[".rsl"]}}]});
       const w=await h.createWritable(); await w.write(data); await w.close();
-      flashMsg("Projet enregistré"); return;
+      flashMsg("Projet enregistré : "+(h.name||nom)); return;
     }catch(e){ if(e&&e.name==="AbortError") return; /* sinon : repli téléchargement */ }
+  }
+  // téléphone / tablette : feuille de partage (« Enregistrer dans Fichiers », Drive, mail…) — le téléchargement y est souvent introuvable
+  if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.share){
+    try{ const fl=new File([data],nom,{type:"application/json"});
+      if(navigator.canShare({files:[fl]})){ await navigator.share({files:[fl],title:nom}); flashMsg("Projet partagé : "+nom); return; }
+    }catch(e){ if(e&&e.name==="AbortError") return; }
   }
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
   a.download=nom; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  flashMsg("Projet téléchargé dans votre dossier Téléchargements");
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  flashMsg("Projet téléchargé : "+nom+" (dossier Téléchargements)");
 }
 function nettoyerGondole(o){
   const num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
@@ -2834,15 +2860,15 @@ document.getElementById("btnShare").addEventListener("click",async()=>{
     t.encoding=THREE.sRGBEncoding; t.anisotropy=renderer.capabilities.getMaxAnisotropy();
     return texCache[k]=t;
   }
-  // montant : fente de 22 mm tous les 50 mm (28 mm de plein), crans discrets, ailes pliées plus claires (profil du dessin fourni)
-  const slotTex=(col,ht)=>canvasTex("slot"+col,64,128,(c,w,h)=>{
+  // montant (script Blender RSL) : face 30 mm, parois 2 mm, fente en H tous les 50 mm (1re à 25 mm du bas)
+  // centre 14 x 28 mm + 2 ailes 20 x 7 mm aux extrémités ; texture = 30 x 50 mm à 2 px/mm
+  const slotTex=(col,ht)=>canvasTex("slotH"+col,60,100,(c,w,h)=>{
     c.fillStyle=hex6(col);c.fillRect(0,0,w,h);
-    c.fillStyle=shade(col,.93);c.fillRect(0,0,6,h);c.fillRect(w-6,0,6,h);            // ailes
-    c.fillStyle=shade(col,1.1);c.fillRect(6,0,2,h);c.fillRect(w-8,0,2,h);
-    const sh=h*22/50, y0=(h-sh)/2, x0=22, sw=20;
-    c.fillStyle=shade(col,.2);c.fillRect(x0-2,h/2-4,sw+4,8);                           // crans (discrets)
-    c.fillStyle=shade(col,.2);c.fillRect(x0,y0,sw,sh);                                 // fente
-    c.fillStyle=shade(col,.45);c.fillRect(x0,y0+sh-5,sw,5);                            // fond de la fente, éclairé
+    c.fillStyle=shade(col,.93);c.fillRect(0,0,4,h);c.fillRect(w-4,0,4,h);            // parois 2 mm
+    c.fillStyle=shade(col,.2);
+    c.fillRect(23,36,14,28);                                                          // centre 14 x 28
+    c.fillRect(20,36,20,7);c.fillRect(20,57,20,7);                                    // ailes 20 x 7 (haut et bas)
+    c.fillStyle=shade(col,.45);c.fillRect(23,59,14,5);                                // fond de la fente, éclairé
   },1,ht/0.05);
   const perfoTex=(col,tw)=>canvasTex("perfo"+col,64,64,(c,w,h)=>{c.fillStyle=hex6(col);c.fillRect(0,0,w,h);c.fillStyle=shade(col,.25);for(let y=0;y<8;y++)for(let x=0;x<8;x++){c.beginPath();c.arc(x*8+4,y*8+4,1.8,0,Math.PI*2);c.fill();}},5*tw,2);
   const tileTex=()=>canvasTex("tile",256,256,(c,w,h)=>{c.fillStyle="#7d7a76";c.fillRect(0,0,w,h);
@@ -3165,9 +3191,9 @@ document.getElementById("btnShare").addEventListener("click",async()=>{
   }
   function frame(th,withBat){
     if(!gGroup) return;
-    const box=new THREE.Box3().setFromObject(gGroup);
+    const box=new THREE.Box3(); gGroup.children.forEach(c=>{ if(!c.isInstancedMesh) box.union(new THREE.Box3().setFromObject(c)); });   // les produits instanciés (vides) ont une boîte unité à l'origine : ils faussaient le cadrage et l'éloignaient à 200 m
     if(withBat&&batiment&&S.walls!=="none"){ const b=batiment.bounds; box.expandByPoint(new THREE.Vector3(b.x0/1000,0,b.y0/1000)); box.expandByPoint(new THREE.Vector3(b.x1/1000,2.5,b.y1/1000)); }   // PDF : le bâtiment tracé doit tenir dans l'image
-    orbit.theta=th==null?.62:th; orbit.phi=1.12;
+    orbit.theta=typeof th==="number"?th:.62; orbit.phi=1.12;
     if(box.isEmpty()){ orbit.target.set(1,.8,1); orbit.radius=6; applyCam(); return; }
     const pts=[]; [box.min.x,box.max.x].forEach(x=>[box.min.y,box.max.y].forEach(y=>[box.min.z,box.max.z].forEach(z=>pts.push(new THREE.Vector3(x,y,z)))));
     orbit.target.copy(box.getCenter(new THREE.Vector3()));
@@ -3217,7 +3243,7 @@ document.getElementById("btnShare").addEventListener("click",async()=>{
     });
     el.addEventListener("pointermove",e=>{
       if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      if(mode==="pinch"&&ptrs.size>=2){ const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y); const mx=(a.x+b.x)/2,my=(a.y+b.y)/2; if(pinch>0){ orbit.radius=Math.max(0.8,Math.min(60,orbit.radius*pinch/d)); const k=orbit.radius*0.0016, right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0); orbit.target.addScaledVector(right,-(mx-pmid.x)*k); orbit.target.y=Math.max(0,orbit.target.y+(my-pmid.y)*k); applyCam(); } pinch=d; pmid={x:mx,y:my}; return; }
+      if(mode==="pinch"&&ptrs.size>=2){ const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y); const mx=(a.x+b.x)/2,my=(a.y+b.y)/2; if(pinch>0){ orbit.radius=Math.max(0.8,Math.min(120,orbit.radius*pinch/d)); const k=orbit.radius*0.0016, right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0); orbit.target.addScaledVector(right,-(mx-pmid.x)*k); orbit.target.y=Math.max(0,orbit.target.y+(my-pmid.y)*k); applyCam(); } pinch=d; pmid={x:mx,y:my}; return; }
       if(!last) return; const dx=e.clientX-last.x, dy=e.clientY-last.y; moved+=Math.abs(dx)+Math.abs(dy); last={x:e.clientX,y:e.clientY};
       if(mode==="rot"){ orbit.theta-=dx*0.007; orbit.phi-=dy*0.007; applyCam(); }
       else if(mode==="pan"){ const k=orbit.radius*0.0016, right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0); orbit.target.addScaledVector(right,-dx*k); orbit.target.y=Math.max(0,orbit.target.y+dy*k); applyCam(); }
@@ -3232,7 +3258,7 @@ document.getElementById("btnShare").addEventListener("click",async()=>{
       if(ptrs.size===0){ mode=null; last=null; } else if(ptrs.size===1){ mode="rot"; const p=[...ptrs.values()][0]; last={x:p.x,y:p.y}; moved=99; }
     };
     el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
-    el.addEventListener("wheel",e=>{e.preventDefault();orbit.radius=Math.max(0.8,Math.min(60,orbit.radius*(e.deltaY<0?0.9:1.1)));applyCam();},{passive:false});
+    el.addEventListener("wheel",e=>{e.preventDefault();orbit.radius=Math.max(0.8,Math.min(120,orbit.radius*(e.deltaY<0?0.9:1.1)));applyCam();},{passive:false});
     el.addEventListener("dblclick",frame);
   }
   function init(){
@@ -3486,7 +3512,7 @@ document.getElementById("btnShare").addEventListener("click",async()=>{
   root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{ S.mode=b.dataset.mode; menus.forEach(x=>x.classList.remove("open")); updateMenus(); sync(true); }));
   root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{ const v=b.dataset.view; S.mode=v==="tech"?"tech":"real"; S.products=v==="prod"; updateMenus(); sync(true); }));
   root.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.tog; S[k]=!S[k]; if(k==="products"&&S.products) S.mode="real"; updateMenus(); if(k==="products") sync(true); else { dirty=true; } }));
-  $("cfgFit").addEventListener("click",frame);
+  $("cfgFit").addEventListener("click",()=>{ frame(undefined,true); });   // sans argument : l'événement clic ne doit pas devenir l'angle de caméra
   $("cfgLight").addEventListener("click",()=>{ S.light=!S.light; updateMenus(); sync(true); });
   $("cfgShare").addEventListener("click",async()=>{
     if(!gondoles.length){ alert("Ajoutez au moins une gondole."); return; }
