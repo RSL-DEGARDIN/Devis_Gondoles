@@ -2119,8 +2119,9 @@ function devisUI() {
       <td class="q" colspan="2"><label for="dv-marge" class="u">Marge sur la vente</label> <input id="dv-marge" type="number" step="0.1" min="0" max="95" value="${esc(devisReg().marge || '')}"><span class="u">%</span></td>
       <td class="q" id="dv-ta"></td><td class="q" id="dv-tv"></td></tr></tfoot></table></div>
     ${d.optStd ? '<p class="note">Ce devis Word n\'a pas de tableau « Autres équipements » : options habituelles proposées, prix unitaires repris du dernier devis Word qui les contenait (sinon à saisir). Vérifiez-les.</p>' : ''}
-    <p><button class="btn" id="dv-xlsx" type="button">Exporter l'Excel</button></p>`;
+    <p><button class="btn" id="dv-xlsx" type="button">Exporter l'Excel</button> <button class="btn" id="dv-csv" type="button">Exporter vers Gestion (CSV)</button></p>`;
   $('dv-xlsx').onclick = devisXLSX;
+  $('dv-csv').onclick = devisCSV;
   devisCalc();
 }
 function devisCalc() {
@@ -2274,6 +2275,35 @@ async function devisXLSX() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await xlsxDevis(f, devisCalculs(d, res.rows)));
   a.download = `Devis client ${d.ref}.xlsx`.replace(/[\\/:*?"<>|]/g, '-'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+// Export CSV pour l'import « lignes » de RSL Gestion (gescom) : reference;quantite;designation, + coloris;prix_vente;prix_achat ajoutés.
+// Lignes retenues du devis (pas de code article → reference vide, quantité 1, montant de ligne en prix), puis caractéristiques (dimensions et charges) en lignes sans prix.
+// Séparateur « ; », décimales à la virgule, UTF-8 avec BOM. Prix d'achat issus du devis Word importé (aucun prix dans le code).
+function devisCSV() {
+  const p = dvp(), d = p.devis, res = devisCalc();
+  if (!res) return;
+  if (!(location.protocol === 'file:' || /github\.io$|^localhost$|^127\./.test(location.hostname)))
+    return say("Ici, le navigateur bloque le téléchargement : ouvrez la version publiée sur GitHub pour exporter le CSV.");
+  const M = model(p), eq = equipRetenus(p, M.equip);
+  const marge = (parseFloat($('dv-marge')?.value) || 0) / 100, coef = marge > 0 && marge < 1 ? 1 / (1 - marge) : 1;
+  const money = v => v === '' || v == null ? '' : (Math.round(v * 100) / 100).toFixed(2).replace('.', ','); // décimales à la virgule, comme les modèles gescom
+  const qte = r => r.saisie === 'option' ? d.options[r.key.slice(1)].qte : r.saisie === 'jours' ? d.jours[r.key] || 0 : r.qte || '';
+  const det = r => [r.des, r.saisie === 'jours' && r.key !== 'montage' && d.ar[r.key] ? `+ transport A/R ${eurFr(d.ar[r.key])}` : ''].filter(Boolean).join(', ');
+  const cell = s => { s = String(s ?? ''); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  // désignation = poste — détail (quantité Manorga rappelée en texte, car la quantité gescom est 1) ; coloris dans sa colonne, « - » = aucun
+  const desig = r => [r.cat, det(r)].filter(Boolean).join(' — ') + (qte(r) ? ` (qté ${qte(r)})` : '');
+  const coloris = r => (r.col || '').split('\n').map(t => t.trim()).filter(t => t && t !== '-').join(' / ');
+  const L = [['reference', 'quantite', 'designation', 'coloris', 'prix_vente', 'prix_achat']];
+  for (const r of res.rows.filter(r => r.on))
+    L.push(['', 1, desig(r), coloris(r), money((r.achat || 0) * coef), money(r.achat)]);
+  const pr = lib => d.paires[Object.keys(d.paires).find(k => k.startsWith(lib)) || ''] || '';
+  const charges = [['Charge maximale par montant', pr('Charge maximale par montant')], ['Descente de charge maximale par platine', pr('Descente de charge maximale par platine')], ['Charge roulante', pr('Charge roulante')]].filter(([, v]) => v);
+  for (const [k, v] of [...caracRows(M, eq), ...charges])
+    L.push(['', '', `${k} : ${v}`, '', '', '']);
+  const csv = '﻿' + L.map(r => r.map(cell).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `Devis lignes ${d.ref}.csv`.replace(/[\\/:*?"<>|]/g, '-'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 $('devis').onclick = () => {
   $('devis-box').hidden = !$('devis-box').hidden; $('devis').setAttribute('aria-pressed', !$('devis-box').hidden);
