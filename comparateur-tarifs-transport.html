@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparateur de tarifs transport — RSL</title>
+<style>
+:root{
+  --ink:#14201c; --ink2:#41524b; --line:#d6ddd6; --line2:#e8ede8;
+  --paper:#f7f5ef; --card:#ffffff; --accent:#0f5a3c; --accent2:#c25a2b;
+  --win:#c0272d; --winbg:#fbeaea; --muted:#7c8a83;
+  --clot:#1d3f6e; --schenker:#8a1f1f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  -webkit-font-smoothing:antialiased;}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px;}
+.masthead{border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:6px;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;}
+.masthead h1{font-size:27px;margin:0;letter-spacing:-.01em;font-weight:600;}
+.masthead .sub{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;
+  color:var(--ink2);text-transform:uppercase;letter-spacing:.14em;}
+.tagline{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);
+  letter-spacing:.12em;text-transform:uppercase;margin:8px 0 26px;}
+
+.grid{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start;}
+@media(max-width:820px){.grid{grid-template-columns:1fr;}}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:3px;}
+.panel .hd{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink2);padding:11px 16px;border-bottom:1px solid var(--line2);
+  background:#fbfaf6;}
+.form{padding:16px;}
+.field{margin-bottom:15px;}
+.field:last-child{margin-bottom:4px;}
+label{display:block;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px;}
+input[type=text],input[type=number]{width:100%;padding:10px 11px;font-size:16px;
+  font-family:inherit;border:1px solid var(--line);border-radius:2px;background:#fff;color:var(--ink);}
+input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent);}
+.hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4;}
+.commune{font-size:13px;color:var(--accent);margin-top:6px;min-height:16px;font-style:italic;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.seg{display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden;}
+.seg button{flex:1;padding:10px 8px;background:#fff;border:0;font-family:ui-monospace,Menlo,monospace;
+  font-size:11px;letter-spacing:.08em;color:var(--ink2);cursor:pointer;text-transform:uppercase;}
+.seg button+button{border-left:1px solid var(--line);}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff;}
+.tgo-wrap{display:flex;align-items:center;gap:8px;}
+.tgo-wrap input{max-width:110px;}
+.tgo-wrap .pct{font-family:ui-monospace,Menlo,monospace;font-size:15px;color:var(--ink2);}
+.stepper{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:2px;overflow:hidden;}
+.stepper input{border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);
+  border-radius:0;text-align:center;padding:10px 4px;width:auto;flex:1;min-width:0;}
+.stepper button{width:36px;flex:0 0 36px;background:#fbfaf6;border:0;font-size:17px;line-height:1;
+  color:var(--ink2);cursor:pointer;font-family:ui-monospace,Menlo,monospace;}
+.stepper button:hover{background:var(--line2);}
+.stepper button:active{background:var(--line);}
+input[readonly]{background:#f3f2ec;color:var(--ink2);cursor:default;}
+.checklabel{display:flex;align-items:center;gap:8px;font-family:inherit;font-size:14px;font-weight:400;
+  text-transform:none;letter-spacing:normal;color:var(--ink);cursor:pointer;margin-bottom:0;}
+.checklabel input{width:auto;accent-color:var(--accent);cursor:pointer;}
+.circlebox{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:0 0 20px;
+  border-radius:50%;border:1.5px solid var(--line);background:#fff;cursor:pointer;position:relative;margin:0;}
+.circlebox:checked{background:var(--accent);border-color:var(--accent);}
+.circlebox:checked::after{content:'';position:absolute;top:50%;left:50%;width:6px;height:6px;
+  border-radius:50%;background:#fff;transform:translate(-50%,-50%);}
+.hint a{color:var(--accent);}
+.numspin{position:relative;}
+.numspin input{padding-right:26px;}
+.numspin-btns{position:absolute;top:1px;right:1px;bottom:1px;width:22px;display:flex;flex-direction:column;}
+.numspin-btns button{flex:1;border:0;background:#fbfaf6;color:var(--ink2);font-size:7px;line-height:1;
+  cursor:pointer;padding:0;font-family:ui-monospace,Menlo,monospace;}
+.numspin-btns button:first-child{border-bottom:1px solid var(--line);border-radius:0 1px 0 0;}
+.numspin-btns button:last-child{border-radius:0 0 1px 0;}
+.numspin-btns button:hover{background:var(--line2);}
+.numspin-btns button:active{background:var(--line);}
+#villesuggest:not(:empty){margin-top:6px;}
+.villechip{display:inline-block;margin:0 5px 5px 0;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;
+  background:#fff;border:1px solid var(--line);color:var(--ink2);padding:3px 8px;border-radius:2px;cursor:pointer;}
+.villechip:hover{border-color:var(--accent);color:var(--accent);}
+
+.results{min-height:200px;}
+.empty{padding:60px 24px;text-align:center;color:var(--muted);font-style:italic;font-size:15px;}
+.dest{padding:14px 16px;border-bottom:1px solid var(--line2);display:flex;
+  justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.dest .d{font-size:15px;} .dest .d b{font-weight:600;}
+.dest .meta{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);letter-spacing:.06em;}
+
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+@media(max-width:520px){.cards{grid-template-columns:1fr;}}
+.carrier{padding:18px 16px;position:relative;}
+.carrier+.carrier{border-left:1px solid var(--line2);}
+@media(max-width:520px){.carrier+.carrier{border-left:0;border-top:1px solid var(--line2);}}
+.carrier .name{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.12em;
+  text-transform:uppercase;font-weight:700;margin-bottom:2px;}
+.carrier.clot .name{color:var(--clot);} .carrier.schenker .name{color:var(--schenker);}
+.carrier .svc{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;min-height:12px;}
+.price{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1;}
+.price .cur{font-size:18px;color:var(--ink2);font-weight:400;margin-left:3px;}
+.price.na{font-size:19px;color:var(--muted);font-style:italic;font-weight:400;}
+.delai{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--ink2);margin-top:8px;
+  letter-spacing:.05em;}
+.mode{font-size:12.5px;color:var(--ink2);margin-top:12px;padding-top:11px;border-top:1px dotted var(--line);
+  line-height:1.5;}
+.mode .k{color:var(--muted);}
+.winner{position:absolute;top:14px;right:14px;font-family:ui-monospace,Menlo,monospace;
+  font-size:11px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;background:var(--win);color:#fff;
+  padding:5px 10px;border-radius:3px;box-shadow:0 2px 7px rgba(192,39,45,.4);}
+.carrier.won{background:var(--winbg);}
+.carrier.won .price{color:var(--win);}
+.spread{padding:12px 16px;background:#fbfaf6;border-top:1px solid var(--line2);
+  font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--ink2);letter-spacing:.04em;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.spread b{color:var(--accent);font-weight:700;}
+.warn{padding:12px 16px;font-size:12.5px;color:var(--accent2);border-top:1px solid var(--line2);
+  line-height:1.45;font-style:italic;}
+.actions{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line2);background:#fbfaf6;}
+.actbtn{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;letter-spacing:.04em;
+  background:#fff;border:1px solid var(--line);color:var(--ink);padding:9px 14px;border-radius:2px;
+  cursor:pointer;flex:1 1 auto;min-width:180px;text-align:center;}
+.actbtn:hover{border-color:var(--accent);color:var(--accent);}
+.foot{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;}
+.foot code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#eee;padding:1px 5px;border-radius:2px;}
+
+.tarifbtn{display:inline-block;margin-top:11px;font-family:ui-monospace,Menlo,monospace;font-size:10px;
+  letter-spacing:.07em;text-transform:uppercase;background:#fff;border:1px solid var(--line);color:var(--ink2);
+  padding:5px 9px;border-radius:2px;cursor:pointer;}
+.tarifbtn:hover{border-color:var(--ink2);color:var(--ink);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(20,32,28,.55);display:none;
+  align-items:center;justify-content:center;padding:20px;z-index:50;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:4px;max-width:960px;width:100%;max-height:84vh;
+  display:flex;flex-direction:column;box-shadow:0 14px 44px rgba(0,0,0,.32);}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;
+  border-bottom:1px solid var(--line);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);}
+.modal-head button{background:none;border:0;font-size:17px;cursor:pointer;color:var(--ink2);line-height:1;}
+.modal-head button:hover{color:var(--ink);}
+.modal-body{overflow:auto;}
+.modal-body table{border-collapse:collapse;width:100%;font-size:12px;}
+.modal-body th,.modal-body td{border:1px solid var(--line2);padding:4px 6px;text-align:right;white-space:nowrap;}
+.modal-body thead th{position:sticky;top:0;background:#fbfaf6;text-align:center;font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;z-index:1;}
+.modal-body tbody th{position:sticky;left:0;background:#fbfaf6;text-align:left;font-family:ui-monospace,Menlo,monospace;
+  font-size:11px;}
+.modal-body tr.hlrow td,.modal-body tr.hlrow th{background:#fff7ec;}
+.modal-body td.hl{outline:2px solid var(--accent2);outline-offset:-2px;background:#fdece0;
+  font-weight:700;color:var(--accent2);}
+.modal-foot{padding:9px 18px;font-size:11px;color:var(--muted);border-top:1px solid var(--line2);line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <h1>Comparateur de tarifs transport</h1>
+    <div class="sub">RSL · départ Heillecourt</div>
+  </div>
+  <div class="tagline">CLOT 2026 &nbsp;·&nbsp; DB Schenker (DSV) 10/2026 &nbsp;·&nbsp; hors options — tarif départ + TGo</div>
+
+  <div class="grid">
+    <!-- FORM -->
+    <div class="panel">
+      <div class="hd">Expédition</div>
+      <div class="form">
+        <div class="row2">
+          <div class="field">
+            <label for="poids">Poids marchandise (kg)</label>
+            <input id="poids" type="number" min="0" step="1" inputmode="numeric" placeholder="ex. 320">
+          </div>
+          <div class="field">
+            <label for="pal">Nombre de palettes</label>
+            <div class="stepper">
+              <button type="button" id="palMinus" aria-label="Moins de palettes">−</button>
+              <input id="pal" type="number" min="0" max="6" step="1" inputmode="numeric" value="1">
+              <button type="button" id="palPlus" aria-label="Plus de palettes">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="palkg">Poids palette vide (kg)</label>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input id="palkg" type="number" min="0" step="1" inputmode="numeric" value="10" style="width:50%;">
+              <input type="checkbox" id="palkgHeavy" class="circlebox" title="Palette lourde (25 kg)">
+            </div>
+          </div>
+          <div class="field">
+            <label for="poidstotalfield">Poids total expédié (kg)</label>
+            <input id="poidstotalfield" type="text" readonly>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="cp">Département ou CP</label>
+            <div class="numspin">
+              <input id="cp" type="text" inputmode="numeric" maxlength="5" value="54">
+              <div class="numspin-btns">
+                <button type="button" id="cpPlus" aria-label="Département suivant">▲</button>
+                <button type="button" id="cpMinus" aria-label="Département précédent">▼</button>
+              </div>
+            </div>
+            <div class="commune" id="deptname"></div>
+          </div>
+          <div class="field">
+            <label for="ville">Ville <span style="text-transform:none;color:var(--muted)">(facult.)</span></label>
+            <input id="ville" type="text" placeholder="—">
+            <div id="villesuggest"></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="clotBrut">Tarif CLOT (€)</label>
+            <input id="clotBrut" type="text" readonly placeholder="—">
+          </div>
+          <div class="field">
+            <label for="schBrut">Tarif Schenker (€)</label>
+            <input id="schBrut" type="text" readonly placeholder="—">
+          </div>
+        </div>
+        <div class="field">
+          <div class="row2">
+            <div>
+              <label for="tgoClot">TGo CLOT</label>
+              <div class="tgo-wrap">
+                <input id="tgoClot" type="number" min="0" step="0.01" inputmode="decimal" value="13.33">
+                <span class="pct">%</span>
+              </div>
+            </div>
+            <div>
+              <label for="tgoSch">TGo Schenker</label>
+              <div class="tgo-wrap">
+                <input id="tgoSch" type="number" min="0" step="0.01" inputmode="decimal" value="13.33">
+                <span class="pct">%</span>
+              </div>
+            </div>
+          </div>
+          <div class="hint">Appliquée sur le tarif départ de chaque transporteur. <span id="tgoStatus"></span>
+            <button type="button" id="tgoSaveBtn" class="tarifbtn" style="margin-top:6px;">💾 Mémoriser</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="row2">
+            <div>
+              <label for="fraisClot">Frais CLOT (€)</label>
+              <input id="fraisClot" type="number" min="0" step="0.01" inputmode="decimal" value="0">
+            </div>
+            <div>
+              <label for="fraisSch">Frais Schenker (€)</label>
+              <input id="fraisSch" type="number" min="0" step="0.01" inputmode="decimal" value="1.50">
+            </div>
+          </div>
+          <div class="hint">Ajoutés au prix total, après application de la TGo (CTE, sûreté…).</div>
+        </div>
+        <div class="field">
+          <label>Niveau de service Schenker</label>
+          <div class="seg" id="svc">
+            <button data-v="std" aria-pressed="true">Standard</button>
+            <button data-v="prem" aria-pressed="false">Premium 13</button>
+          </div>
+          <div class="hint">Premium 13 = livraison avant 13 h, plus rapide et plus cher. Non proposé par CLOT.</div>
+        </div>
+        <div class="field">
+          <label class="checklabel"><input type="checkbox" id="altitude"> Localités d'altitude (Schenker)</label>
+          <div class="hint">À cocher si la commune de livraison figure sur la <a href="https://dbschenkerfrance.wikipixel.com/ps/nR8fDc" target="_blank" rel="noopener">liste DB Schenker des localités d'altitude</a>.</div>
+        </div>
+        <div class="field">
+          <label class="checklabel"><input type="checkbox" id="urbain"> Centre urbain (Schenker)</label>
+          <div class="hint">À cocher si la commune de livraison figure sur la <a href="https://dbschenkerfrance.wikipixel.com/ps/LdbVm1" target="_blank" rel="noopener">liste DB Schenker des centres urbains</a> (+10,25 € forfaitaire).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="panel results">
+      <div class="hd">Comparatif</div>
+      <div id="out"><div class="empty">Renseignez au moins le poids, les palettes et le département.</div></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Le prix retenu pour Schenker est le moins cher entre son barème <b>au poids</b> et son barème <b>à la palette</b>.
+    Tarif au poids &gt; 100 kg = prix aux 100 kg × (poids ⁄ 100). Calcul hors frais annexes
+    (CTE 1,05 €, sûreté 1,50 €, RDV, région parisienne, ajustement saisonnier…), à ajouter selon le cas.
+    Lignes « localités d'altitude » et « îles » non prises en compte à ce stade.
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head"><span id="modalTitle"></span><button type="button" onclick="closeTarif()" aria-label="Fermer">✕</button></div>
+    <div class="modal-body" id="modalTable"></div>
+    <div class="modal-foot">Le prix retenu pour cette expédition est encadré. Grille en lecture seule pour l'instant.</div>
+  </div>
+</div>
+
+<script>
+const DATA = {"meta": {"clot_annee": 2026, "schenker_ref": "10/2026", "tgo_note": "% saisi par l'utilisateur, appliqué sur tarif de base"}, "clot": {"01": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "02": {"xs": 76, "s": 84, "pal": [113, 167, 220, 270, 324, 377], "delai": "48H"}, "03": {"xs": 78, "s": 86, "pal": [119, 177, 233, 287, 345, 402], "delai": "24H"}, "04": {"xs": 80, "s": 89, "pal": [123, 185, 245, 302, 363, 424], "delai": "24H"}, "05": {"xs": 80, "s": 88, "pal": [122, 183, 250, 317, 385, 461], "delai": "24H"}, "06": {"xs": 101, "s": 109, "pal": [164, 259, 368, 482, 597, 731], "delai": "24H"}, "07": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "08": {"xs": 80, "s": 89, "pal": [123, 185, 244, 301, 362, 423], "delai": "24H"}, "09": {"xs": 110, "s": 119, "pal": [178, 280, 361, 449, 541, 620], "delai": "48H"}, "10": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "11": {"xs": 106, "s": 115, "pal": [176, 279, 401, 523, 648, 791], "delai": "48H"}, "12": {"xs": 87, "s": 96, "pal": [137, 210, 280, 348, 421, 493], "delai": "48H"}, "13": {"xs": 90, "s": 98, "pal": [143, 220, 307, 397, 487, 590], "delai": "24H"}, "14": {"xs": 80, "s": 89, "pal": [123, 185, 244, 302, 363, 423], "delai": "48H"}, "15": {"xs": 84, "s": 92, "pal": [130, 197, 262, 324, 391, 458], "delai": "24H"}, "16": {"xs": 98, "s": 106, "pal": [152, 236, 309, 382, 462, 532], "delai": "48H"}, "17": {"xs": 91, "s": 99, "pal": [144, 222, 296, 369, 447, 524], "delai": "48H"}, "18": {"xs": 81, "s": 90, "pal": [124, 187, 247, 305, 367, 429], "delai": "48H"}, "19": {"xs": 83, "s": 91, "pal": [129, 195, 258, 320, 385, 451], "delai": "48H"}, "20": {"xs": 97, "s": 107, "pal": [260, 500, 734, 972, 1200, 1458], "delai": "96H"}, "21": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "22": {"xs": 100, "s": 109, "pal": [156, 244, 320, 387, 468, 543], "delai": "72H"}, "23": {"xs": 83, "s": 92, "pal": [129, 196, 260, 322, 388, 454], "delai": "48H"}, "24": {"xs": 115, "s": 123, "pal": [187, 296, 383, 479, 578, 665], "delai": "48H"}, "25": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "26": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "27": {"xs": 76, "s": 84, "pal": [113, 167, 220, 270, 324, 377], "delai": "48H"}, "28": {"xs": 76, "s": 84, "pal": [113, 167, 220, 270, 324, 377], "delai": "48H"}, "29": {"xs": 98, "s": 106, "pal": [158, 248, 314, 378, 458, 538], "delai": "72H"}, "30": {"xs": 82, "s": 90, "pal": [127, 191, 262, 335, 409, 493], "delai": "24H"}, "31": {"xs": 100, "s": 109, "pal": [164, 258, 368, 484, 600, 738], "delai": "48H"}, "32": {"xs": 110, "s": 119, "pal": [178, 280, 361, 449, 541, 620], "delai": "48H"}, "33": {"xs": 103, "s": 111, "pal": [163, 253, 324, 387, 470, 549], "delai": "48H"}, "34": {"xs": 90, "s": 98, "pal": [142, 219, 306, 394, 483, 585], "delai": "24H"}, "35": {"xs": 84, "s": 93, "pal": [131, 199, 265, 328, 396, 464], "delai": "48H"}, "36": {"xs": 82, "s": 90, "pal": [126, 189, 250, 310, 373, 436], "delai": "48H"}, "37": {"xs": 80, "s": 89, "pal": [123, 184, 244, 301, 362, 422], "delai": "48H"}, "38": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "39": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "40": {"xs": 102, "s": 111, "pal": [168, 265, 335, 402, 489, 574], "delai": "48H"}, "41": {"xs": 78, "s": 87, "pal": [119, 177, 233, 287, 345, 402], "delai": "48H"}, "42": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "43": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "44": {"xs": 86, "s": 94, "pal": [134, 205, 272, 338, 408, 478], "delai": "48H"}, "45": {"xs": 76, "s": 85, "pal": [114, 169, 222, 273, 327, 381], "delai": "48H"}, "46": {"xs": 88, "s": 97, "pal": [139, 214, 284, 354, 428, 502], "delai": "48H"}, "47": {"xs": 110, "s": 119, "pal": [178, 280, 361, 449, 541, 620], "delai": "48H"}, "48": {"xs": 87, "s": 95, "pal": [137, 210, 291, 372, 454, 546], "delai": "48H"}, "49": {"xs": 82, "s": 91, "pal": [127, 192, 254, 314, 378, 442], "delai": "48H"}, "50": {"xs": 83, "s": 92, "pal": [128, 194, 257, 319, 384, 449], "delai": "48H"}, "51": {"xs": 79, "s": 87, "pal": [120, 180, 237, 292, 351, 410], "delai": "24H"}, "52": {"xs": 69, "s": 77, "pal": [100, 143, 187, 227, 270, 312], "delai": "24H"}, "53": {"xs": 82, "s": 90, "pal": [126, 190, 251, 311, 374, 437], "delai": "48H"}, "54": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "55": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "56": {"xs": 91, "s": 100, "pal": [145, 224, 299, 372, 451, 530], "delai": "72H"}, "57": {"xs": 77, "s": 86, "pal": [117, 174, 229, 281, 337, 393], "delai": "24H"}, "58": {"xs": 80, "s": 88, "pal": [122, 183, 242, 299, 359, 419], "delai": "24H"}, "59": {"xs": 78, "s": 87, "pal": [119, 177, 234, 288, 346, 404], "delai": "48H"}, "60": {"xs": 76, "s": 84, "pal": [113, 167, 220, 270, 324, 377], "delai": "48H"}, "61": {"xs": 80, "s": 88, "pal": [122, 183, 242, 298, 358, 418], "delai": "48H"}, "62": {"xs": 76, "s": 85, "pal": [115, 170, 224, 276, 330, 385], "delai": "48H"}, "63": {"xs": 77, "s": 86, "pal": [118, 175, 230, 283, 340, 396], "delai": "24H"}, "64": {"xs": 103, "s": 112, "pal": [169, 267, 337, 405, 492, 579], "delai": "48H"}, "65": {"xs": 111, "s": 119, "pal": [179, 281, 362, 451, 544, 624], "delai": "48H"}, "66": {"xs": 100, "s": 109, "pal": [158, 245, 319, 386, 469, 548], "delai": "48H"}, "67": {"xs": 81, "s": 89, "pal": [125, 188, 248, 307, 369, 431], "delai": "24H"}, "68": {"xs": 76, "s": 85, "pal": [115, 170, 224, 276, 330, 385], "delai": "24H"}, "69": {"xs": 69, "s": 77, "pal": [100, 143, 187, 227, 270, 312], "delai": "24H"}, "70": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "71": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "72": {"xs": 79, "s": 87, "pal": [120, 179, 236, 291, 350, 408], "delai": "48H"}, "73": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "74": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "75": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "76": {"xs": 76, "s": 85, "pal": [114, 169, 222, 273, 327, 381], "delai": "48H"}, "77": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "78": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "79": {"xs": 96, "s": 104, "pal": [149, 230, 300, 371, 447, 516], "delai": "48H"}, "80": {"xs": 76, "s": 84, "pal": [113, 167, 220, 270, 324, 377], "delai": "48H"}, "81": {"xs": 106, "s": 114, "pal": [175, 278, 399, 527, 655, 809], "delai": "48H"}, "82": {"xs": 106, "s": 114, "pal": [175, 277, 398, 526, 653, 805], "delai": "48H"}, "83": {"xs": 94, "s": 103, "pal": [152, 236, 333, 432, 533, 649], "delai": "24H"}, "84": {"xs": 80, "s": 89, "pal": [123, 185, 253, 322, 392, 472], "delai": "24H"}, "85": {"xs": 97, "s": 106, "pal": [151, 235, 307, 380, 458, 529], "delai": "48H"}, "86": {"xs": 94, "s": 103, "pal": [146, 225, 294, 362, 436, 502], "delai": "48H"}, "87": {"xs": 87, "s": 95, "pal": [136, 208, 277, 345, 416, 488], "delai": "48H"}, "88": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "89": {"xs": 75, "s": 84, "pal": [113, 167, 220, 270, 323, 376], "delai": "24H"}, "90": {"xs": 75, "s": 83, "pal": [113, 166, 218, 268, 321, 373], "delai": "24H"}, "91": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "92": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "93": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "94": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "95": {"xs": 74, "s": 82, "pal": [109, 162, 214, 263, 314, 365], "delai": "24H"}, "98": {"xs": 102, "s": 111, "pal": [201, 332, 479, 627, 779, 951], "delai": "48H"}}, "schenker": {"names": {"01": "Ain", "02": "Aisne", "03": "Allier", "04": "Alpes-De-Haute-Provence", "05": "Hautes-Alpes", "06": "Alpes-Maritimes", "07": "Ardeche", "08": "Ardennes", "09": "Ariege", "10": "Aube", "11": "Aude", "12": "Aveyron", "13": "Bouches-Du-Rhone", "14": "Calvados", "15": "Cantal", "16": "Charente", "17": "Charente-Maritime", "18": "Cher", "19": "Correze", "20": "Corse", "21": "Cote-D Or", "22": "Cotes-D Armor", "23": "Creuse", "24": "Dordogne", "25": "Doubs", "26": "Drome", "27": "Eure", "28": "Eure-Et-Loir", "29": "Finistere", "30": "Gard", "31": "Haute-Garonne", "32": "Gers", "33": "Gironde", "34": "Herault", "35": "Ille-Et-Vilaine", "36": "Indre", "37": "Indre-Et-Loire", "38": "Isere", "39": "Jura", "40": "Landes", "41": "Loir-Et-Cher", "42": "Loire", "43": "Haute-Loire", "44": "Loire-Atlantique", "45": "Loiret", "46": "Lot", "47": "Lot-Et-Garonne", "48": "Lozere", "49": "Maine-Et-Loire", "50": "Manche", "51": "Marne", "52": "Haute-Marne", "53": "Mayenne", "54": "Meurthe-Et-Moselle", "55": "Meuse", "56": "Morbihan", "57": "Moselle", "58": "Nievre", "59": "Nord", "60": "Oise", "61": "Orne", "62": "Pas-De-Calais", "63": "Puy-De-Dome", "64": "Pyrenees-Atlantiques", "65": "Hautes-Pyrenees", "66": "Pyrenees-Orientales", "67": "Bas-Rhin", "68": "Haut-Rhin", "69": "Rhone", "70": "Haute-Saone", "71": "Saone-Et-Loire", "72": "Sarthe", "73": "Savoie", "74": "Haute-Savoie", "75": "Paris", "76": "Seine-Maritime", "77": "Seine-Et-Marne", "78": "Yvelines", "79": "Deux-Sevres", "80": "Somme", "81": "Tarn", "82": "Tarn-Et-Garonne", "83": "Var", "84": "Vaucluse", "85": "Vendee", "86": "Vienne", "87": "Haute-Vienne", "88": "Vosges", "89": "Yonne", "90": "Terr. De Belfort", "91": "Essonne", "92": "Hauts-De-Seine", "93": "Seine-St-Denis", "94": "Val-De-Marne", "95": "Val-D Oise"}, "forfait_max": [9, 19, 29, 39, 49, 59, 69, 79, 100], "per100_lo": [101, 300, 500, 700, 1000], "system": {"01": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "02": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "03": [23.04, 26.26, 29.49, 32.72, 35.48, 38.24, 41.01, 43.77, 48.38, 46.08, 42.39, 39.17, 36.86, 34.56], "04": [30.41, 34.67, 38.92, 43.18, 46.83, 50.48, 54.13, 57.78, 63.85, 60.82, 55.95, 51.7, 48.65, 45.61], "05": [28.4, 32.37, 36.35, 40.33, 43.73, 47.14, 50.55, 53.96, 59.63, 56.79, 52.25, 48.28, 45.44, 42.6], "06": [34.43, 39.25, 44.07, 48.89, 53.02, 57.15, 61.28, 65.41, 72.3, 68.86, 63.35, 58.52, 55.08, 51.64], "07": [25.72, 29.32, 32.92, 36.52, 39.61, 42.69, 45.78, 48.87, 54.01, 51.44, 47.32, 43.72, 41.15, 38.58], "08": [21.03, 23.97, 26.92, 29.86, 32.38, 34.91, 37.43, 39.95, 44.16, 42.06, 38.7, 35.75, 33.65, 31.55], "09": [34.43, 39.25, 44.07, 48.89, 53.02, 57.15, 61.28, 65.41, 72.3, 68.86, 63.35, 58.52, 55.08, 51.64], "10": [19.02, 21.68, 24.35, 27.01, 29.29, 31.57, 33.86, 36.14, 39.94, 38.04, 35.0, 32.33, 30.43, 28.53], "11": [33.76, 38.48, 43.21, 47.94, 51.99, 56.03, 60.08, 64.14, 70.89, 67.52, 62.11, 57.39, 54.01, 50.64], "12": [31.08, 35.43, 39.78, 44.13, 47.86, 51.59, 55.32, 59.05, 65.26, 62.16, 57.18, 52.83, 49.73, 46.61], "13": [28.4, 32.37, 36.35, 40.33, 43.73, 47.14, 50.55, 53.96, 59.63, 56.79, 52.25, 48.28, 45.44, 42.6], "14": [25.72, 29.32, 32.92, 36.52, 39.61, 42.69, 45.78, 48.87, 54.01, 51.44, 47.32, 43.72, 41.15, 38.58], "15": [28.4, 32.37, 36.35, 40.33, 43.73, 47.14, 50.55, 53.96, 59.63, 56.79, 52.25, 48.28, 45.44, 42.6], "16": [27.73, 31.61, 35.49, 39.38, 42.7, 46.03, 49.36, 52.68, 58.23, 55.46, 51.02, 47.14, 44.37, 41.6], "17": [27.73, 31.61, 35.49, 39.38, 42.7, 46.03, 49.36, 52.68, 58.23, 55.46, 51.02, 47.14, 44.37, 41.6], "18": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "19": [27.73, 31.61, 35.49, 39.38, 42.7, 46.03, 49.36, 52.68, 58.23, 55.46, 51.02, 47.14, 44.37, 41.6], "20": [120.28, 137.13, 153.96, 170.81, 185.24, 199.67, 214.11, 228.54, 252.59, 240.57, 221.32, 204.48, 192.46, 180.43], "21": [16.34, 18.63, 20.92, 23.2, 25.16, 27.12, 29.08, 31.04, 34.31, 32.68, 30.07, 27.78, 26.15, 24.51], "22": [30.41, 34.67, 38.92, 43.18, 46.83, 50.48, 54.13, 57.78, 63.85, 60.82, 55.95, 51.7, 48.65, 45.61], "23": [25.72, 29.32, 32.92, 36.52, 39.61, 42.69, 45.78, 48.87, 54.01, 51.44, 47.32, 43.72, 41.15, 38.58], "24": [29.74, 33.9, 38.07, 42.22, 45.8, 49.36, 52.93, 56.5, 62.45, 59.47, 54.72, 50.55, 47.58, 44.61], "25": [16.34, 18.63, 20.92, 23.2, 25.16, 27.12, 29.08, 31.04, 34.31, 32.68, 30.07, 27.78, 26.15, 24.51], "26": [23.04, 26.26, 29.49, 32.72, 35.48, 38.24, 41.01, 43.77, 48.38, 46.08, 42.39, 39.17, 36.86, 34.56], "27": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "28": [23.04, 26.26, 29.49, 32.72, 35.48, 38.24, 41.01, 43.77, 48.38, 46.08, 42.39, 39.17, 36.86, 34.56], "29": [31.75, 36.19, 40.64, 45.08, 48.89, 52.7, 56.51, 60.32, 66.67, 63.5, 58.42, 53.97, 50.79, 47.62], "30": [27.73, 31.61, 35.49, 39.38, 42.7, 46.03, 49.36, 52.68, 58.23, 55.46, 51.02, 47.14, 44.37, 41.6], "31": [31.08, 35.43, 39.78, 44.13, 47.86, 51.59, 55.32, 59.05, 65.26, 62.16, 57.18, 52.83, 49.73, 46.61], "32": [33.76, 38.48, 43.21, 47.94, 51.99, 56.03, 60.08, 64.14, 70.89, 67.52, 62.11, 57.39, 54.01, 50.64], "33": [29.74, 33.9, 38.07, 42.22, 45.8, 49.36, 52.93, 56.5, 62.45, 59.47, 54.72, 50.55, 47.58, 44.61], "34": [29.74, 33.9, 38.07, 42.22, 45.8, 49.36, 52.93, 56.5, 62.45, 59.47, 54.72, 50.55, 47.58, 44.61], "35": [27.06, 30.85, 34.63, 38.42, 41.67, 44.91, 48.16, 51.41, 56.82, 54.12, 49.79, 46.0, 43.3, 40.59], "36": [23.71, 27.03, 30.35, 33.67, 36.51, 39.36, 42.2, 45.05, 49.79, 47.42, 43.63, 40.31, 37.93, 35.56], "37": [23.71, 27.03, 30.35, 33.67, 36.51, 39.36, 42.2, 45.05, 49.79, 47.42, 43.63, 40.31, 37.93, 35.56], "38": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "39": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "40": [33.09, 37.72, 42.35, 46.99, 50.96, 54.92, 58.9, 62.87, 69.48, 66.18, 60.88, 56.24, 52.94, 49.63], "41": [23.71, 27.03, 30.35, 33.67, 36.51, 39.36, 42.2, 45.05, 49.79, 47.42, 43.63, 40.31, 37.93, 35.56], "42": [21.7, 24.74, 27.78, 30.81, 33.42, 36.02, 38.62, 41.23, 45.57, 43.4, 39.93, 36.89, 34.72, 32.55], "43": [25.72, 29.32, 32.92, 36.52, 39.61, 42.69, 45.78, 48.87, 54.01, 51.44, 47.32, 43.72, 41.15, 38.58], "44": [25.72, 29.32, 32.92, 36.52, 39.61, 42.69, 45.78, 48.87, 54.01, 51.44, 47.32, 43.72, 41.15, 38.58], "45": [21.7, 24.74, 27.78, 30.81, 33.42, 36.02, 38.62, 41.23, 45.57, 43.4, 39.93, 36.89, 34.72, 32.55], "46": [32.42, 36.96, 41.49, 46.03, 49.92, 53.81, 57.71, 61.59, 68.08, 64.84, 59.65, 55.11, 51.86, 48.63], "47": [32.42, 36.96, 41.49, 46.03, 49.92, 53.81, 57.71, 61.59, 68.08, 64.84, 59.65, 55.11, 51.86, 48.63], "48": [29.07, 33.14, 37.21, 41.28, 44.77, 48.25, 51.74, 55.23, 61.04, 58.13, 53.49, 49.42, 46.51, 43.6], "49": [25.05, 28.55, 32.06, 35.57, 38.58, 41.58, 44.58, 47.59, 52.6, 50.1, 46.09, 42.58, 40.08, 37.57], "50": [28.4, 32.37, 36.35, 40.33, 43.73, 47.14, 50.55, 53.96, 59.63, 56.79, 52.25, 48.28, 45.44, 42.6], "51": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "52": [16.34, 18.63, 20.92, 23.2, 25.16, 27.12, 29.08, 31.04, 34.31, 32.68, 30.07, 27.78, 26.15, 24.51], "53": [27.73, 31.61, 35.49, 39.38, 42.7, 46.03, 49.36, 52.68, 58.23, 55.46, 51.02, 47.14, 44.37, 41.6], "54": [15.0, 17.1, 19.2, 21.3, 23.1, 24.9, 26.7, 28.5, 31.5, 30.0, 27.6, 25.5, 24.0, 22.5], "55": [17.01, 19.39, 21.78, 24.16, 26.19, 28.24, 30.28, 32.32, 35.72, 34.02, 31.3, 28.92, 27.22, 25.51], "56": [31.08, 35.43, 39.78, 44.13, 47.86, 51.59, 55.32, 59.05, 65.26, 62.16, 57.18, 52.83, 49.73, 46.61], "57": [16.34, 18.63, 20.92, 23.2, 25.16, 27.12, 29.08, 31.04, 34.31, 32.68, 30.07, 27.78, 26.15, 24.51], "58": [23.04, 26.26, 29.49, 32.72, 35.48, 38.24, 41.01, 43.77, 48.38, 46.08, 42.39, 39.17, 36.86, 34.56], "59": [21.7, 24.74, 27.78, 30.81, 33.42, 36.02, 38.62, 41.23, 45.57, 43.4, 39.93, 36.89, 34.72, 32.55], "60": [21.7, 24.74, 27.78, 30.81, 33.42, 36.02, 38.62, 41.23, 45.57, 43.4, 39.93, 36.89, 34.72, 32.55], "61": [24.38, 27.8, 31.2, 34.62, 37.54, 40.47, 43.4, 46.32, 51.19, 48.76, 44.86, 41.44, 39.01, 36.57], "62": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "63": [24.38, 27.8, 31.2, 34.62, 37.54, 40.47, 43.4, 46.32, 51.19, 48.76, 44.86, 41.44, 39.01, 36.57], "64": [35.09, 40.01, 44.92, 49.83, 54.05, 58.26, 62.47, 66.68, 73.7, 70.19, 64.58, 59.67, 56.16, 52.64], "65": [35.77, 40.77, 45.78, 50.79, 55.08, 59.38, 63.67, 67.96, 75.11, 71.53, 65.81, 60.8, 57.23, 53.65], "66": [32.42, 36.96, 41.49, 46.03, 49.92, 53.81, 57.71, 61.59, 68.08, 64.84, 59.65, 55.11, 51.86, 48.63], "67": [15.67, 17.86, 20.05, 22.25, 24.13, 26.01, 27.89, 29.77, 32.91, 31.34, 28.83, 26.64, 25.07, 23.5], "68": [16.34, 18.63, 20.92, 23.2, 25.16, 27.12, 29.08, 31.04, 34.31, 32.68, 30.07, 27.78, 26.15, 24.51], "69": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "70": [16.34, 18.63, 20.92, 23.2, 25.16, 27.12, 29.08, 31.04, 34.31, 32.68, 30.07, 27.78, 26.15, 24.51], "71": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "72": [24.38, 27.8, 31.2, 34.62, 37.54, 40.47, 43.4, 46.32, 51.19, 48.76, 44.86, 41.44, 39.01, 36.57], "73": [23.04, 26.26, 29.49, 32.72, 35.48, 38.24, 41.01, 43.77, 48.38, 46.08, 42.39, 39.17, 36.86, 34.56], "74": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "75": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "76": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "77": [21.7, 24.74, 27.78, 30.81, 33.42, 36.02, 38.62, 41.23, 45.57, 43.4, 39.93, 36.89, 34.72, 32.55], "78": [23.04, 26.26, 29.49, 32.72, 35.48, 38.24, 41.01, 43.77, 48.38, 46.08, 42.39, 39.17, 36.86, 34.56], "79": [27.73, 31.61, 35.49, 39.38, 42.7, 46.03, 49.36, 52.68, 58.23, 55.46, 51.02, 47.14, 44.37, 41.6], "80": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "81": [33.09, 37.72, 42.35, 46.99, 50.96, 54.92, 58.9, 62.87, 69.48, 66.18, 60.88, 56.24, 52.94, 49.63], "82": [32.42, 36.96, 41.49, 46.03, 49.92, 53.81, 57.71, 61.59, 68.08, 64.84, 59.65, 55.11, 51.86, 48.63], "83": [32.42, 36.96, 41.49, 46.03, 49.92, 53.81, 57.71, 61.59, 68.08, 64.84, 59.65, 55.11, 51.86, 48.63], "84": [25.05, 28.55, 32.06, 35.57, 38.58, 41.58, 44.58, 47.59, 52.6, 50.1, 46.09, 42.58, 40.08, 37.57], "85": [26.39, 30.08, 33.78, 37.47, 40.64, 43.8, 46.97, 50.14, 55.42, 52.78, 48.55, 44.86, 42.22, 39.58], "86": [25.72, 29.32, 32.92, 36.52, 39.61, 42.69, 45.78, 48.87, 54.01, 51.44, 47.32, 43.72, 41.15, 38.58], "87": [25.05, 28.55, 32.06, 35.57, 38.58, 41.58, 44.58, 47.59, 52.6, 50.1, 46.09, 42.58, 40.08, 37.57], "88": [12.99, 14.81, 16.63, 18.45, 20.0, 21.56, 23.12, 24.68, 27.28, 25.98, 23.9, 22.08, 20.79, 19.49], "89": [20.36, 23.21, 26.06, 28.91, 31.35, 33.79, 36.24, 38.68, 42.76, 40.72, 37.46, 34.61, 32.58, 30.54], "90": [15.67, 17.86, 20.05, 22.25, 24.13, 26.01, 27.89, 29.77, 32.91, 31.34, 28.83, 26.64, 25.07, 23.5], "91": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "92": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "93": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "94": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "95": [22.37, 25.5, 28.63, 31.77, 34.45, 37.13, 39.82, 42.5, 46.98, 44.74, 41.16, 38.03, 35.79, 33.55], "98": [81.8, 93.26, 104.71, 116.16, 125.97, 135.79, 145.6, 155.42, 171.78, 163.6, 150.51, 139.06, 130.88, 122.7]}, "system_alt": {"04": [73.25, 83.51, 93.76, 104.02, 112.8, 121.59, 130.39, 139.17, 153.82, 146.5, 134.78, 124.52, 117.2, 109.88], "05": [68.97, 78.63, 88.28, 97.94, 106.22, 114.49, 122.78, 131.05, 144.85, 137.95, 126.91, 117.25, 110.35, 103.46], "06": [81.8, 93.26, 104.71, 116.16, 125.97, 135.79, 145.6, 155.42, 171.78, 163.6, 150.51, 139.06, 130.88, 122.7], "09": [81.8, 93.26, 104.71, 116.16, 125.97, 135.79, 145.6, 155.42, 171.78, 163.6, 150.51, 139.06, 130.88, 122.7], "25": [43.32, 49.39, 55.44, 61.51, 66.71, 71.9, 77.1, 82.3, 90.97, 86.64, 79.7, 73.64, 69.31, 64.98], "31": [74.67, 85.13, 95.58, 106.03, 115.0, 123.96, 132.92, 141.88, 156.81, 149.35, 137.4, 126.95, 119.48, 112.01], "38": [56.14, 64.01, 71.87, 79.73, 86.46, 93.2, 99.94, 106.68, 117.91, 112.29, 103.3, 95.44, 89.83, 84.22], "39": [51.87, 59.14, 66.39, 73.65, 79.88, 86.1, 92.33, 98.56, 108.92, 103.74, 95.44, 88.18, 82.99, 77.8], "42": [54.72, 62.38, 70.04, 77.7, 84.27, 90.83, 97.41, 103.97, 114.91, 109.44, 100.69, 93.02, 87.55, 82.08], "63": [60.43, 68.88, 77.34, 85.8, 93.05, 100.3, 107.55, 114.8, 126.88, 120.84, 111.18, 102.72, 96.68, 90.63], "64": [83.23, 94.88, 106.53, 118.18, 128.17, 138.15, 148.15, 158.13, 174.77, 166.45, 153.14, 141.48, 133.16, 124.84], "65": [84.66, 96.5, 108.35, 120.21, 130.37, 140.52, 150.68, 160.84, 177.77, 169.3, 155.76, 143.9, 135.44, 126.97], "66": [77.52, 88.38, 99.23, 110.08, 119.39, 128.69, 138.0, 147.3, 162.8, 155.05, 142.65, 131.79, 124.04, 116.29], "73": [57.57, 65.63, 73.69, 81.75, 88.66, 95.56, 102.47, 109.38, 120.9, 115.14, 105.93, 97.87, 92.12, 86.36], "74": [56.14, 64.01, 71.87, 79.73, 86.46, 93.2, 99.94, 106.68, 117.91, 112.29, 103.3, 95.44, 89.83, 84.22], "88": [12.99, 14.81, 16.63, 18.45, 20.0, 21.56, 23.12, 24.68, 27.28, 25.98, 23.9, 22.08, 20.79, 19.49]}, "prem13": {"01": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "02": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "03": [39.17, 44.64, 50.13, 55.62, 60.32, 65.01, 69.72, 74.41, 82.25, 78.34, 72.06, 66.59, 62.66, 58.75], "04": [51.7, 58.94, 66.16, 73.41, 79.61, 85.82, 92.02, 98.23, 108.55, 103.39, 95.12, 87.89, 82.71, 77.54], "05": [48.28, 55.03, 61.8, 68.56, 74.34, 80.14, 85.94, 91.73, 101.37, 96.54, 88.83, 82.08, 77.25, 72.42], "06": [58.53, 66.73, 74.92, 83.11, 90.13, 97.16, 104.18, 111.2, 122.91, 117.06, 107.7, 99.48, 93.64, 87.79], "07": [43.72, 49.84, 55.96, 62.08, 67.34, 72.57, 77.83, 83.08, 91.82, 87.45, 80.44, 74.32, 69.96, 65.59], "08": [35.75, 40.75, 45.76, 50.76, 55.05, 59.35, 63.63, 67.92, 75.07, 71.5, 65.79, 60.78, 57.21, 53.64], "09": [58.53, 66.73, 74.92, 83.11, 90.13, 97.16, 104.18, 111.2, 122.91, 117.06, 107.7, 99.48, 93.64, 87.79], "10": [32.33, 36.86, 41.4, 45.92, 49.79, 53.67, 57.56, 61.44, 67.9, 64.67, 59.5, 54.96, 51.73, 48.5], "11": [57.39, 65.42, 73.46, 81.5, 88.38, 95.25, 102.14, 109.04, 120.51, 114.78, 105.59, 97.56, 91.82, 86.09], "12": [52.84, 60.23, 67.63, 75.02, 81.36, 87.7, 94.04, 100.39, 110.94, 105.67, 97.21, 89.81, 84.54, 79.24], "13": [48.28, 55.03, 61.8, 68.56, 74.34, 80.14, 85.94, 91.73, 101.37, 96.54, 88.83, 82.08, 77.25, 72.42], "14": [43.72, 49.84, 55.96, 62.08, 67.34, 72.57, 77.83, 83.08, 91.82, 87.45, 80.44, 74.32, 69.96, 65.59], "15": [48.28, 55.03, 61.8, 68.56, 74.34, 80.14, 85.94, 91.73, 101.37, 96.54, 88.83, 82.08, 77.25, 72.42], "16": [47.14, 53.74, 60.33, 66.95, 72.59, 78.25, 83.91, 89.56, 98.99, 94.28, 86.73, 80.14, 75.43, 70.72], "17": [47.14, 53.74, 60.33, 66.95, 72.59, 78.25, 83.91, 89.56, 98.99, 94.28, 86.73, 80.14, 75.43, 70.72], "18": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "19": [47.14, 53.74, 60.33, 66.95, 72.59, 78.25, 83.91, 89.56, 98.99, 94.28, 86.73, 80.14, 75.43, 70.72], "20": [204.48, 233.12, 261.73, 290.38, 314.91, 339.44, 363.99, 388.52, 429.4, 408.97, 376.24, 347.62, 327.18, 306.73], "21": [27.78, 31.67, 35.56, 39.44, 42.77, 46.1, 49.44, 52.77, 58.33, 55.56, 51.12, 47.23, 44.46, 41.67], "22": [51.7, 58.94, 66.16, 73.41, 79.61, 85.82, 92.02, 98.23, 108.55, 103.39, 95.12, 87.89, 82.71, 77.54], "23": [43.72, 49.84, 55.96, 62.08, 67.34, 72.57, 77.83, 83.08, 91.82, 87.45, 80.44, 74.32, 69.96, 65.59], "24": [50.56, 57.63, 64.72, 71.77, 77.86, 83.91, 89.98, 96.05, 106.17, 101.1, 93.02, 85.94, 80.89, 75.84], "25": [27.78, 31.67, 35.56, 39.44, 42.77, 46.1, 49.44, 52.77, 58.33, 55.56, 51.12, 47.23, 44.46, 41.67], "26": [39.17, 44.64, 50.13, 55.62, 60.32, 65.01, 69.72, 74.41, 82.25, 78.34, 72.06, 66.59, 62.66, 58.75], "27": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "28": [39.17, 44.64, 50.13, 55.62, 60.32, 65.01, 69.72, 74.41, 82.25, 78.34, 72.06, 66.59, 62.66, 58.75], "29": [53.98, 61.52, 69.09, 76.64, 83.11, 89.59, 96.07, 102.54, 113.34, 107.95, 99.31, 91.75, 86.34, 80.95], "30": [47.14, 53.74, 60.33, 66.95, 72.59, 78.25, 83.91, 89.56, 98.99, 94.28, 86.73, 80.14, 75.43, 70.72], "31": [52.84, 60.23, 67.63, 75.02, 81.36, 87.7, 94.04, 100.39, 110.94, 105.67, 97.21, 89.81, 84.54, 79.24], "32": [57.39, 65.42, 73.46, 81.5, 88.38, 95.25, 102.14, 109.04, 120.51, 114.78, 105.59, 97.56, 91.82, 86.09], "33": [50.56, 57.63, 64.72, 71.77, 77.86, 83.91, 89.98, 96.05, 106.17, 101.1, 93.02, 85.94, 80.89, 75.84], "34": [50.56, 57.63, 64.72, 71.77, 77.86, 83.91, 89.98, 96.05, 106.17, 101.1, 93.02, 85.94, 80.89, 75.84], "35": [46.0, 52.45, 58.87, 65.31, 70.84, 76.35, 81.87, 87.4, 96.59, 92.0, 84.64, 78.2, 73.61, 69.0], "36": [40.31, 45.95, 51.6, 57.24, 62.07, 66.91, 71.74, 76.59, 84.64, 80.61, 74.17, 68.53, 64.48, 60.45], "37": [40.31, 45.95, 51.6, 57.24, 62.07, 66.91, 71.74, 76.59, 84.64, 80.61, 74.17, 68.53, 64.48, 60.45], "38": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "39": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "40": [56.25, 64.12, 72.0, 79.88, 86.63, 93.36, 100.13, 106.88, 118.12, 112.51, 103.5, 95.61, 90.0, 84.37], "41": [40.31, 45.95, 51.6, 57.24, 62.07, 66.91, 71.74, 76.59, 84.64, 80.61, 74.17, 68.53, 64.48, 60.45], "42": [36.89, 42.06, 47.23, 52.38, 56.81, 61.23, 65.65, 70.09, 77.47, 73.78, 67.88, 62.71, 59.02, 55.34], "43": [43.72, 49.84, 55.96, 62.08, 67.34, 72.57, 77.83, 83.08, 91.82, 87.45, 80.44, 74.32, 69.96, 65.59], "44": [43.72, 49.84, 55.96, 62.08, 67.34, 72.57, 77.83, 83.08, 91.82, 87.45, 80.44, 74.32, 69.96, 65.59], "45": [36.89, 42.06, 47.23, 52.38, 56.81, 61.23, 65.65, 70.09, 77.47, 73.78, 67.88, 62.71, 59.02, 55.34], "46": [55.11, 62.83, 70.53, 78.25, 84.86, 91.48, 98.11, 104.7, 115.74, 110.23, 101.41, 93.69, 88.16, 82.67], "47": [55.11, 62.83, 70.53, 78.25, 84.86, 91.48, 98.11, 104.7, 115.74, 110.23, 101.41, 93.69, 88.16, 82.67], "48": [49.42, 56.34, 63.26, 70.18, 76.11, 82.03, 87.96, 93.89, 103.77, 98.82, 90.93, 84.01, 79.07, 74.12], "49": [42.59, 48.54, 54.5, 60.47, 65.59, 70.69, 75.79, 80.9, 89.42, 85.17, 78.35, 72.39, 68.14, 63.87], "50": [48.28, 55.03, 61.8, 68.56, 74.34, 80.14, 85.94, 91.73, 101.37, 96.54, 88.83, 82.08, 77.25, 72.42], "51": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "52": [27.78, 31.67, 35.56, 39.44, 42.77, 46.1, 49.44, 52.77, 58.33, 55.56, 51.12, 47.23, 44.46, 41.67], "53": [47.14, 53.74, 60.33, 66.95, 72.59, 78.25, 83.91, 89.56, 98.99, 94.28, 86.73, 80.14, 75.43, 70.72], "54": [25.5, 29.07, 32.64, 36.21, 39.27, 42.33, 45.39, 48.45, 53.55, 51.0, 46.92, 43.35, 40.8, 38.25], "55": [28.92, 32.96, 37.03, 41.07, 44.52, 48.01, 51.48, 54.94, 60.72, 57.83, 53.21, 49.16, 46.27, 43.37], "56": [52.84, 60.23, 67.63, 75.02, 81.36, 87.7, 94.04, 100.39, 110.94, 105.67, 97.21, 89.81, 84.54, 79.24], "57": [27.78, 31.67, 35.56, 39.44, 42.77, 46.1, 49.44, 52.77, 58.33, 55.56, 51.12, 47.23, 44.46, 41.67], "58": [39.17, 44.64, 50.13, 55.62, 60.32, 65.01, 69.72, 74.41, 82.25, 78.34, 72.06, 66.59, 62.66, 58.75], "59": [36.89, 42.06, 47.23, 52.38, 56.81, 61.23, 65.65, 70.09, 77.47, 73.78, 67.88, 62.71, 59.02, 55.34], "60": [36.89, 42.06, 47.23, 52.38, 56.81, 61.23, 65.65, 70.09, 77.47, 73.78, 67.88, 62.71, 59.02, 55.34], "61": [41.45, 47.26, 53.04, 58.85, 63.82, 68.8, 73.78, 78.74, 87.02, 82.89, 76.26, 70.45, 66.32, 62.17], "62": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "63": [41.45, 47.26, 53.04, 58.85, 63.82, 68.8, 73.78, 78.74, 87.02, 82.89, 76.26, 70.45, 66.32, 62.17], "64": [59.65, 68.02, 76.36, 84.71, 91.89, 99.04, 106.2, 113.36, 125.29, 119.32, 109.79, 101.44, 95.47, 89.49], "65": [60.81, 69.31, 77.83, 86.34, 93.64, 100.95, 108.24, 115.53, 127.69, 121.6, 111.88, 103.36, 97.29, 91.21], "66": [55.11, 62.83, 70.53, 78.25, 84.86, 91.48, 98.11, 104.7, 115.74, 110.23, 101.41, 93.69, 88.16, 82.67], "67": [26.64, 30.36, 34.09, 37.83, 41.02, 44.22, 47.41, 50.61, 55.95, 53.28, 49.01, 45.29, 42.62, 39.95], "68": [27.78, 31.67, 35.56, 39.44, 42.77, 46.1, 49.44, 52.77, 58.33, 55.56, 51.12, 47.23, 44.46, 41.67], "69": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "70": [27.78, 31.67, 35.56, 39.44, 42.77, 46.1, 49.44, 52.77, 58.33, 55.56, 51.12, 47.23, 44.46, 41.67], "71": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "72": [41.45, 47.26, 53.04, 58.85, 63.82, 68.8, 73.78, 78.74, 87.02, 82.89, 76.26, 70.45, 66.32, 62.17], "73": [39.17, 44.64, 50.13, 55.62, 60.32, 65.01, 69.72, 74.41, 82.25, 78.34, 72.06, 66.59, 62.66, 58.75], "74": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "75": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "76": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "77": [36.89, 42.06, 47.23, 52.38, 56.81, 61.23, 65.65, 70.09, 77.47, 73.78, 67.88, 62.71, 59.02, 55.34], "78": [39.17, 44.64, 50.13, 55.62, 60.32, 65.01, 69.72, 74.41, 82.25, 78.34, 72.06, 66.59, 62.66, 58.75], "79": [47.14, 53.74, 60.33, 66.95, 72.59, 78.25, 83.91, 89.56, 98.99, 94.28, 86.73, 80.14, 75.43, 70.72], "80": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "81": [56.25, 64.12, 72.0, 79.88, 86.63, 93.36, 100.13, 106.88, 118.12, 112.51, 103.5, 95.61, 90.0, 84.37], "82": [55.11, 62.83, 70.53, 78.25, 84.86, 91.48, 98.11, 104.7, 115.74, 110.23, 101.41, 93.69, 88.16, 82.67], "83": [55.11, 62.83, 70.53, 78.25, 84.86, 91.48, 98.11, 104.7, 115.74, 110.23, 101.41, 93.69, 88.16, 82.67], "84": [42.59, 48.54, 54.5, 60.47, 65.59, 70.69, 75.79, 80.9, 89.42, 85.17, 78.35, 72.39, 68.14, 63.87], "85": [44.86, 51.14, 57.43, 63.7, 69.09, 74.46, 79.85, 85.24, 94.21, 89.73, 82.54, 76.26, 71.77, 67.29], "86": [43.72, 49.84, 55.96, 62.08, 67.34, 72.57, 77.83, 83.08, 91.82, 87.45, 80.44, 74.32, 69.96, 65.59], "87": [42.59, 48.54, 54.5, 60.47, 65.59, 70.69, 75.79, 80.9, 89.42, 85.17, 78.35, 72.39, 68.14, 63.87], "88": [22.08, 25.18, 28.27, 31.37, 34.0, 36.65, 39.3, 41.96, 46.38, 44.17, 40.63, 37.54, 35.34, 33.13], "89": [34.61, 39.46, 44.3, 49.15, 53.3, 57.44, 61.61, 65.76, 72.69, 69.22, 63.68, 58.84, 55.39, 51.92], "90": [26.64, 30.36, 34.09, 37.83, 41.02, 44.22, 47.41, 50.61, 55.95, 53.28, 49.01, 45.29, 42.62, 39.95], "91": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "92": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "93": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "94": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "95": [38.03, 43.35, 48.67, 54.01, 58.57, 63.12, 67.69, 72.25, 79.87, 76.06, 69.97, 64.65, 60.84, 57.04], "98": [139.06, 158.54, 178.01, 197.47, 214.15, 230.84, 247.52, 264.21, 292.03, 278.12, 255.87, 236.4, 222.5, 208.59]}, "prem13_alt": {"04": [124.53, 141.97, 159.39, 176.83, 191.76, 206.7, 221.66, 236.59, 261.49, 249.05, 229.13, 211.68, 199.24, 186.8], "05": [117.25, 133.67, 150.08, 166.5, 180.57, 194.63, 208.73, 222.79, 246.25, 234.52, 215.75, 199.33, 187.6, 175.88], "06": [139.06, 158.54, 178.01, 197.47, 214.15, 230.84, 247.52, 264.21, 292.03, 278.12, 255.87, 236.4, 222.5, 208.59], "09": [139.06, 158.54, 178.01, 197.47, 214.15, 230.84, 247.52, 264.21, 292.03, 278.12, 255.87, 236.4, 222.5, 208.59], "25": [73.64, 83.96, 94.25, 104.57, 113.41, 122.23, 131.07, 139.91, 154.65, 147.29, 135.49, 125.19, 117.83, 110.47], "31": [126.94, 144.72, 162.49, 180.25, 195.5, 210.73, 225.96, 241.2, 266.58, 253.9, 233.58, 215.82, 203.12, 190.42], "38": [95.44, 108.82, 122.18, 135.54, 146.98, 158.44, 169.9, 181.36, 200.45, 190.89, 175.61, 162.25, 152.71, 143.17], "39": [88.18, 100.54, 112.86, 125.21, 135.8, 146.37, 156.96, 167.55, 185.16, 176.36, 162.25, 149.91, 141.08, 132.26], "42": [93.02, 106.05, 119.07, 132.09, 143.26, 154.41, 165.6, 176.75, 195.35, 186.05, 171.17, 158.13, 148.84, 139.54], "63": [102.73, 117.1, 131.48, 145.86, 158.19, 170.51, 182.84, 195.16, 215.7, 205.43, 189.01, 174.62, 164.36, 154.07], "64": [141.49, 161.3, 181.1, 200.91, 217.89, 234.86, 251.86, 268.82, 297.11, 282.97, 260.34, 240.52, 226.37, 212.23], "65": [143.92, 164.05, 184.2, 204.36, 221.63, 238.88, 256.16, 273.43, 302.21, 287.81, 264.79, 244.63, 230.25, 215.85], "66": [131.78, 150.25, 168.69, 187.14, 202.96, 218.77, 234.6, 250.41, 276.76, 263.59, 242.51, 224.04, 210.87, 197.69], "73": [97.87, 111.57, 125.27, 138.98, 150.72, 162.45, 174.2, 185.95, 205.53, 195.74, 180.08, 166.38, 156.6, 146.81], "74": [95.44, 108.82, 122.18, 135.54, 146.98, 158.44, 169.9, 181.36, 200.45, 190.89, 175.61, 162.25, 152.71, 143.17], "88": [22.08, 25.18, 28.27, 31.37, 34.0, 36.65, 39.3, 41.96, 46.38, 44.17, 40.63, 37.54, 35.34, 33.13]}, "pallet": {"01": [104.04, 166.46, 224.4, 275.22, 334.2], "02": [106.82, 170.92, 230.41, 282.59, 343.14], "03": [106.82, 170.92, 230.41, 282.59, 343.14], "04": [148.62, 237.79, 320.55, 393.15, 477.4], "05": [148.62, 237.79, 320.55, 393.15, 477.4], "06": [151.4, 242.25, 326.56, 400.53, 486.35], "07": [117.97, 188.75, 254.45, 312.07, 378.95], "08": [113.79, 177.76, 252.14, 282.59, 343.14], "09": [168.13, 269.0, 362.62, 444.75, 540.06], "10": [90.11, 144.17, 194.35, 238.37, 289.44], "11": [206.78, 389.98, 514.1, 667.62, 810.68], "12": [162.55, 260.08, 350.6, 430.01, 522.16], "13": [137.48, 219.96, 296.51, 363.67, 441.61], "14": [123.54, 197.67, 266.46, 326.82, 396.85], "15": [148.62, 237.79, 320.55, 393.15, 477.4], "16": [131.9, 211.04, 284.49, 348.93, 423.7], "17": [146.24, 227.92, 305.96, 460.85, 559.6], "18": [109.61, 175.38, 236.42, 289.96, 352.09], "19": [134.57, 210.21, 298.18, 334.19, 405.8], "20": [553.26, 814.4, 1035.7, 1270.29, 1542.49], "21": [78.96, 126.34, 170.31, 208.88, 253.64], "22": [140.26, 224.42, 302.52, 371.04, 450.55], "23": [175.76, 331.49, 436.99, 567.49, 689.09], "24": [137.48, 219.96, 296.51, 363.67, 441.61], "25": [92.53, 136.21, 173.22, 208.79, 253.54], "26": [112.4, 179.84, 242.43, 297.34, 361.05], "27": [115.18, 184.29, 248.44, 304.7, 370.0], "28": [112.4, 179.84, 242.43, 297.34, 361.05], "29": [148.62, 237.79, 320.55, 393.15, 477.4], "30": [129.11, 206.58, 278.48, 341.56, 414.75], "31": [151.4, 242.25, 326.56, 400.53, 486.35], "32": [151.4, 242.25, 326.56, 400.53, 486.35], "33": [145.83, 233.33, 314.54, 385.79, 468.45], "34": [134.69, 215.5, 290.5, 356.3, 432.65], "35": [134.69, 215.5, 290.5, 356.3, 432.65], "36": [115.18, 184.29, 248.44, 304.7, 370.0], "37": [120.75, 193.21, 260.45, 319.45, 387.9], "38": [109.61, 175.38, 236.42, 289.96, 352.09], "39": [93.72, 146.07, 196.09, 295.35, 358.65], "40": [151.4, 242.25, 326.56, 400.53, 486.35], "41": [127.7, 199.03, 267.19, 402.44, 488.68], "42": [106.82, 170.92, 230.41, 282.59, 343.14], "43": [126.33, 202.13, 272.47, 334.19, 405.8], "44": [129.11, 206.58, 278.48, 341.56, 414.75], "45": [106.82, 170.92, 230.41, 282.59, 343.14], "46": [145.83, 233.33, 314.54, 385.79, 468.45], "47": [151.4, 242.25, 326.56, 400.53, 486.35], "48": [170.19, 265.85, 377.1, 422.64, 513.2], "49": [126.33, 202.13, 272.47, 334.19, 405.8], "50": [143.05, 228.88, 308.53, 378.41, 459.5], "51": [95.68, 153.09, 206.37, 253.11, 307.34], "52": [90.63, 141.26, 189.63, 285.61, 346.82], "53": [134.57, 210.21, 298.18, 334.19, 405.8], "54": [70.6, 112.96, 152.28, 186.77, 226.79], "55": [84.53, 135.25, 182.33, 223.62, 271.55], "56": [140.26, 224.42, 302.52, 371.04, 450.55], "57": [76.18, 121.88, 164.3, 201.51, 244.69], "58": [115.18, 184.29, 248.44, 304.7, 370.0], "59": [112.4, 179.84, 242.43, 297.34, 361.05], "60": [106.82, 170.92, 230.41, 282.59, 343.14], "61": [125.66, 188.75, 254.45, 312.07, 378.95], "62": [109.61, 175.38, 236.42, 289.96, 352.09], "63": [112.4, 179.84, 242.43, 297.34, 361.05], "64": [170.19, 265.85, 377.1, 422.64, 513.2], "65": [185.02, 289.03, 409.98, 459.49, 557.96], "66": [158.31, 247.3, 350.8, 393.15, 477.4], "67": [90.63, 141.26, 189.63, 285.61, 346.82], "68": [73.39, 117.42, 158.29, 194.14, 235.74], "69": [101.25, 162.0, 218.39, 267.85, 325.25], "70": [96.81, 150.89, 202.55, 305.09, 370.47], "71": [104.04, 166.46, 224.4, 275.22, 334.2], "72": [123.54, 197.67, 266.46, 326.82, 396.85], "73": [106.82, 170.92, 230.41, 282.59, 343.14], "74": [104.04, 166.46, 224.4, 275.22, 334.2], "75": [88.24, 153.83, 234.75, 319.91, 401.41], "76": [115.18, 184.29, 248.44, 304.7, 370.0], "77": [88.24, 153.83, 234.75, 319.91, 401.41], "78": [88.24, 153.83, 234.75, 319.91, 401.41], "79": [131.9, 211.04, 284.49, 348.93, 423.7], "80": [109.61, 175.38, 236.42, 289.96, 352.09], "81": [165.34, 264.54, 356.61, 437.38, 531.11], "82": [151.4, 242.25, 326.56, 400.53, 486.35], "83": [143.05, 228.88, 308.53, 378.41, 459.5], "84": [126.33, 202.13, 272.47, 334.19, 405.8], "85": [131.9, 211.04, 284.49, 348.93, 423.7], "86": [123.54, 197.67, 266.46, 326.82, 396.85], "87": [179.64, 338.79, 446.62, 580.01, 704.3], "88": [60.37, 94.3, 133.76, 149.92, 182.03], "89": [104.04, 166.46, 224.4, 275.22, 334.2], "90": [90.63, 141.26, 189.63, 285.61, 346.82], "91": [88.24, 153.83, 234.75, 319.91, 401.41], "92": [88.24, 153.83, 234.75, 319.91, 401.41], "93": [88.24, 153.83, 234.75, 319.91, 401.41], "94": [88.24, 153.83, 234.75, 319.91, 401.41], "95": [88.24, 153.83, 234.75, 319.91, 401.41], "98": [365.49, 538.0, 684.19, 839.16, 1018.98]}, "pallet_alt": {"04": [359.43, 529.08, 672.85, 825.25, 1002.09], "05": [359.43, 529.08, 672.85, 825.25, 1002.09], "06": [365.49, 538.0, 684.19, 839.16, 1018.98], "09": [401.83, 591.49, 752.22, 922.6, 1120.3], "25": [189.83, 279.42, 355.35, 435.84, 529.24], "31": [365.49, 538.0, 684.19, 839.16, 1018.98], "38": [274.63, 404.25, 514.1, 630.54, 765.66], "39": [214.05, 315.08, 400.71, 491.47, 596.79], "42": [268.57, 395.34, 502.76, 616.64, 748.77], "63": [280.68, 413.16, 525.44, 644.45, 782.55], "64": [383.66, 564.74, 718.21, 880.88, 1069.64], "65": [413.95, 609.33, 774.9, 950.42, 1154.08], "66": [359.43, 529.08, 672.85, 825.25, 1002.09], "73": [268.57, 395.34, 502.76, 616.64, 748.77], "74": [262.51, 386.42, 491.42, 602.73, 731.88], "88": [60.37, 94.3, 133.76, 149.92, 182.03]}, "palletp": {"01": [135.25, 216.4, 291.72, 357.79, 434.46], "02": [138.87, 222.2, 299.53, 367.37, 446.08], "03": [138.87, 222.2, 299.53, 367.37, 446.08], "04": [193.21, 309.13, 416.72, 511.1, 620.62], "05": [193.21, 309.13, 416.72, 511.1, 620.62], "06": [196.82, 314.93, 424.53, 520.69, 632.26], "07": [153.36, 245.38, 330.79, 405.69, 492.64], "08": [147.93, 231.09, 327.78, 367.37, 446.08], "09": [218.57, 349.7, 471.41, 578.18, 702.08], "10": [117.14, 187.42, 252.66, 309.88, 376.27], "11": [268.81, 506.97, 668.33, 867.91, 1053.88], "12": [211.32, 338.1, 455.78, 559.01, 678.81], "13": [178.72, 285.95, 385.46, 472.77, 574.09], "14": [160.6, 256.97, 346.4, 424.87, 515.91], "15": [193.21, 309.13, 416.72, 511.1, 620.62], "16": [171.47, 274.35, 369.84, 453.61, 550.81], "17": [190.11, 296.3, 397.75, 599.11, 727.48], "18": [142.49, 227.99, 307.35, 376.95, 457.72], "19": [174.94, 273.27, 387.63, 434.45, 527.54], "20": [719.24, 1058.72, 1346.41, 1651.38, 2005.24], "21": [102.65, 164.24, 221.4, 271.54, 329.73], "22": [182.34, 291.75, 393.28, 482.35, 585.72], "23": [228.49, 430.94, 568.09, 737.74, 895.82], "24": [178.72, 285.95, 385.46, 472.77, 574.09], "25": [120.29, 177.07, 225.19, 271.43, 329.6], "26": [146.12, 233.79, 315.16, 386.54, 469.37], "27": [149.73, 239.58, 322.97, 396.11, 481.0], "28": [146.12, 233.79, 315.16, 386.54, 469.37], "29": [193.21, 309.13, 416.72, 511.1, 620.62], "30": [167.84, 268.55, 362.02, 444.03, 539.18], "31": [196.82, 314.93, 424.53, 520.69, 632.26], "32": [196.82, 314.93, 424.53, 520.69, 632.26], "33": [189.58, 303.33, 408.9, 501.53, 608.99], "34": [175.1, 280.15, 377.65, 463.19, 562.45], "35": [175.1, 280.15, 377.65, 463.19, 562.45], "36": [149.73, 239.58, 322.97, 396.11, 481.0], "37": [156.98, 251.17, 338.59, 415.29, 504.27], "38": [142.49, 227.99, 307.35, 376.95, 457.72], "39": [121.84, 189.89, 254.92, 383.96, 466.25], "40": [196.82, 314.93, 424.53, 520.69, 632.26], "41": [166.01, 258.74, 347.35, 523.17, 635.28], "42": [138.87, 222.2, 299.53, 367.37, 446.08], "43": [164.23, 262.77, 354.21, 434.45, 527.54], "44": [167.84, 268.55, 362.02, 444.03, 539.18], "45": [138.87, 222.2, 299.53, 367.37, 446.08], "46": [189.58, 303.33, 408.9, 501.53, 608.99], "47": [196.82, 314.93, 424.53, 520.69, 632.26], "48": [221.25, 345.61, 490.23, 549.43, 667.16], "49": [164.23, 262.77, 354.21, 434.45, 527.54], "50": [185.97, 297.54, 401.09, 491.93, 597.35], "51": [124.38, 199.02, 268.28, 329.04, 399.54], "52": [117.82, 183.64, 246.52, 371.29, 450.87], "53": [174.94, 273.27, 387.63, 434.45, 527.54], "54": [91.78, 146.85, 197.96, 242.8, 294.83], "55": [109.89, 175.83, 237.03, 290.71, 353.02], "56": [182.34, 291.75, 393.28, 482.35, 585.72], "57": [99.03, 158.44, 213.59, 261.96, 318.1], "58": [149.73, 239.58, 322.97, 396.11, 481.0], "59": [146.12, 233.79, 315.16, 386.54, 469.37], "60": [138.87, 222.2, 299.53, 367.37, 446.08], "61": [163.36, 245.38, 330.79, 405.69, 492.64], "62": [142.49, 227.99, 307.35, 376.95, 457.72], "63": [146.12, 233.79, 315.16, 386.54, 469.37], "64": [221.25, 345.61, 490.23, 549.43, 667.16], "65": [240.53, 375.74, 532.97, 597.34, 725.35], "66": [205.8, 321.49, 456.04, 511.1, 620.62], "67": [117.82, 183.64, 246.52, 371.29, 450.87], "68": [95.41, 152.65, 205.78, 252.38, 306.46], "69": [131.63, 210.6, 283.91, 348.21, 422.83], "70": [125.85, 196.16, 263.32, 396.62, 481.61], "71": [135.25, 216.4, 291.72, 357.79, 434.46], "72": [160.6, 256.97, 346.4, 424.87, 515.91], "73": [138.87, 222.2, 299.53, 367.37, 446.08], "74": [135.25, 216.4, 291.72, 357.79, 434.46], "75": [114.71, 199.98, 305.18, 415.88, 521.83], "76": [149.73, 239.58, 322.97, 396.11, 481.0], "77": [114.71, 199.98, 305.18, 415.88, 521.83], "78": [114.71, 199.98, 305.18, 415.88, 521.83], "79": [171.47, 274.35, 369.84, 453.61, 550.81], "80": [142.49, 227.99, 307.35, 376.95, 457.72], "81": [214.94, 343.9, 463.59, 568.59, 690.44], "82": [196.82, 314.93, 424.53, 520.69, 632.26], "83": [185.97, 297.54, 401.09, 491.93, 597.35], "84": [164.23, 262.77, 354.21, 434.45, 527.54], "85": [171.47, 274.35, 369.84, 453.61, 550.81], "86": [160.6, 256.97, 346.4, 424.87, 515.91], "87": [233.53, 440.43, 580.61, 754.01, 915.59], "88": [78.48, 122.59, 173.89, 194.9, 236.64], "89": [135.25, 216.4, 291.72, 357.79, 434.46], "90": [117.82, 183.64, 246.52, 371.29, 450.87], "91": [114.71, 199.98, 305.18, 415.88, 521.83], "92": [114.71, 199.98, 305.18, 415.88, 521.83], "93": [114.71, 199.98, 305.18, 415.88, 521.83], "94": [114.71, 199.98, 305.18, 415.88, 521.83], "95": [114.71, 199.98, 305.18, 415.88, 521.83], "98": [475.14, 699.4, 889.45, 1090.91, 1324.67]}, "palletp_alt": {"04": [467.26, 687.8, 874.71, 1072.83, 1302.72], "05": [467.26, 687.8, 874.71, 1072.83, 1302.72], "06": [475.14, 699.4, 889.45, 1090.91, 1324.67], "09": [522.38, 768.94, 977.89, 1199.38, 1456.39], "25": [246.78, 363.25, 461.96, 566.59, 688.01], "31": [475.14, 699.4, 889.45, 1090.91, 1324.67], "38": [357.02, 525.53, 668.33, 819.7, 995.36], "39": [278.27, 409.6, 520.92, 638.91, 775.83], "42": [349.14, 513.94, 653.59, 801.63, 973.4], "63": [364.88, 537.11, 683.07, 837.79, 1017.32], "64": [498.76, 734.16, 933.67, 1145.14, 1390.53], "65": [538.14, 792.13, 1007.37, 1235.55, 1500.3], "66": [467.26, 687.8, 874.71, 1072.83, 1302.72], "73": [349.14, 513.94, 653.59, 801.63, 973.4], "74": [341.26, 502.35, 638.85, 783.55, 951.44], "88": [78.48, 122.59, 173.89, 194.9, 236.64]}, "altitude_communes": {"04": ["ALLONS", "ALLOS", "ANGLES", "ANNOT", "ARCHAIL", "AUTHON", "AUZET", "BANON", "BARCELONNETTE", "BARLES", "BARREME", "BAYONS", "BEAUJEU", "BEAUVEZER", "BELLAFFAIRE", "BLIEUX", "BRAUX", "UBAYE-SERRE-PONCON", "LE BRUSQUET", "LE CAIRE", "CASTELLANE", "LE CASTELLARD-MELAN", "CHATEAUNEUF-MIRAVAIL", "CHAUDON NORANTE", "CLAMENSANE", "CLUMANC", "COLMARS", "CONDAMINE CHATELARD", "CUREL", "DEMANDOLX", "DRAIX", "ENCHASTRAYES", "ENTREPIERRES", "ENTREVAUX", "ESPARRON DE VERDON", "FAUCON-DU-CAIRE", "FAUCON DE BARCELONNE", "LE FUGERET", "GANAGOBIE", "LA GARDE", "GIGORS", "L'HOSPITALET", "JAUSIERS", "LA JAVIE", "LAMBRUISSE", "LARCHE", "LARDIERS", "LE LAUZET-UBAYE", "MAJASTRES", "MARCOUX", "MEAILLES", "MELVE", "MEYRONNES", "MONTCLAR", "MORIEZ", "LA MOTTE-DU-CAIRE", "MOUSTIERS STE MARIE", "LA MURE-ARGENS", "NOYERS SUR JABRON", "LES OMERGUES", "LA PALUD-SUR-VERDON", "PEYROULES", "PIEGUT", "PONTIS", "PRADS-HAUTE-BLEONE", "REDORTIERS", "MEOLANS-REVEL", "REVEST DU BION", "REVEST ST MARTIN", "LA ROBINE-SUR-GALABRE", "LA ROCHEGIRON", "LA ROCHETTE", "ROUGON", "ST ANDRE LES ALPES", "HAUTES-DUYES", "SAINT-GENIEZ", "SAINT-JACQUES", "ST JULIEN DU VERDON", "SAINT-JURS", "SAINT-LIONS", "SAINT-MARTIN-LES-EAUX", "ST MARTIN LES SEYNE", "SAINT-PAUL-SUR-UBAYE", "SAINT-PIERRE", "ST PONS", "ST VINCENT LES FORTS", "SAUMANE", "SAUSSES", "SELONNET", "SENEZ", "SEYNE", "SIMIANE LA ROTONDE", "SOLEILHAS", "SOURRIBES", "TARTONNE", "THOARD", "THORAME-BASSE", "THORAME-HAUTE", "LES THUILES", "TURRIERS", "UBRAYE", "UVERNET FOURS", "VALAVOIRE", "VERDACHES", "VERGONS", "LE VERNET", "VILLARS-COLMARS", "LE SAUZET", "PRA LOUP", "LA FOUX-D'ALLOS"], "05": ["ABRIES", "AIGUILLES", "ANCELLE", "ANTONAVES", "ARGENTIERE LA BESSEE", "ARVIEUX", "ASPRES LES CORPS", "AVANCON", "BARATIER", "BARCILLONNETTE", "LA BATIE-MONTSALEON", "LA BEAUME", "LE BERSAC", "BREZIERS", "BRIANCON", "VALDOULE", "BUISSARD", "CEILLAC", "CERVIERES", "CHABESTAN", "CHABOTTES", "CHAMPCELLA", "CHAMPOLEON", "CHANOUSSE", "CHATEAUNEUF-D'OZE", "CHATEAUROUX-LES-ALPES", "CHATEAU-VILLE-VIEILLE", "CHAUFFAYER", "CHORGES", "CREVOUX", "CROTS", "EMBRUN", "EOURRES", "L'EPINE", "ESPARRON", "ESPINASSES", "ETOILE-SAINT-CYRICE", "EYGLIERS", "LA FARE-EN-CHAMPSAUR", "LA FAURIE", "FOREST-SAINT-JULIEN", "FREISSINIERES", "LA FREISSINOUSE", "FURMEYER", "LE GLAIZIL", "LA GRAVE", "CHAPELLE EN VALGAUDE", "GUILLESTRE", "LA HAUTE-BEAUME", "LAYE", "MANTEYER", "MEREUIL", "MOLINES-EN-QUEYRAS", "MONETIER ALLEMONT", "LE MONETIER-LES-BAINS", "MONTBRAND", "MONTCLUS", "MONT DAUPHIN", "MONTGARDIN", "MONTGENEVRE", "MONTJAY", "MONTMAUR", "MONTROND", "LA MOTTE-EN-CHAMPSAUR", "MOYDANS", "NEVACHE", "NOSSAGE-ET-BENEVENT", "LE NOYER", "ORCIERES", "ORPIERRE", "LES ORRES", "OZE", "PELLEAUTIER", "PELVOUX", "LA PIARRE", "POLIGNY", "PRUNIERES", "PUY ST ANDRE", "PUY-SAINT-EUSEBE", "PUY ST PIERRE", "REALLON", "REMOLLON", "REOTIER", "RIBEYRET", "RISOUL", "RISTOLAS", "ROCHEBRUNE", "LA ROCHE-DE-RAME", "LA ROCHE-DES-ARNAUDS", "ROSANS", "ROUSSET", "SAINT-ANDRE-D'EMBRUN", "SAINT-APOLLINAIRE", "SAINT-AUBAN-D'OZE", "SAINT-BONNET-EN-CHAMPSAUR", "SAINT-CHAFFREY", "SAINT-CLEMENT-SUR-DURANCE", "SAINTE-COLOMBE", "SAINT-CREPIN", "SAINT-ETIENNE-EN-DEVOLUY", "SAINT-ETIENNE-LE-LAUS", "ST EUSEBE EN CHAMPSAUR", "SAINT-FIRMIN", "SAINT-JACQUES-EN-VALGODEMARD", "SAINT-JEAN-SAINT-NICOLAS", "SAINT-JULIEN-EN-BEAUCHENE", "ST JULIEN EN CHAMPSAUR", "ST LAURENT DU CROS", "SAINT-LEGER-LES-MELEZES", "STE MARIE", "SAINT-MARTIN-DE-QUEYRIERES", "ST MAURICE EN VALGOD", "SAINT-MICHEL-DE-CHAILLOL", "SAINT-PIERRE-D'ARGENCON", "SAINT-PIERRE-AVEZ", "ST SAUVEUR", "LE SAIX", "SALERANS", "LA SALLE-LES-ALPES", "LE SAUZE-DU-LAC", "SAVINES-LE-LAC", "SAVOURNON", "SIGOTTIER", "SORBIERS", "THEUS", "TRESCLEOUX", "UPAIX", "VAL DES PRES", "VALLOUISE", "VALSERRES", "VARS", "VEYNES", "LES VIGNEAUX", "VILLAR D ARENE", "VILLAR LOUBIERE", "VILLAR ST PANCRACE", "AILE FROIDE", "VALLOUISE-PELVOUX", "SUPER DEVOLUY", "SERRE CHEVALIER", "VAL BUECH-MEOUGE"], "06": ["AIGLUN", "AMIRAT", "ANDON", "ASCROS", "AUVARE", "BAIROLS", "BELVEDERE", "BENDEJUN", "BERRE-LES-ALPES", "BEUIL", "BEZAUDUN-LES-ALPES", "LA BOLLENE-VESUBIE", "BREIL-SUR-ROYA", "BRIANCONNET", "CAILLE", "CAUSSOLS", "CHATEAUNEUF-D'ENTRAUNES", "CIPIERES", "CLANS", "COURMES", "COURSEGOULES", "LA CROIX-SUR-ROUDOULE", "CUEBRIS", "DALUIS", "DURANUS", "ENTRAUNES", "ESCRAGNOLLES", "FONTAN", "GARS", "GREOLIERES", "GUILLAUMES", "ISOLA", "LANTOSQUE", "LIEUCHE", "LUCERAM", "MARIE", "LE MAS", "MASSOINS", "MOULINET", "LES MUJOULS", "LA PENNE", "PEONE", "PIERLAS", "PIERREFEU", "PUGET-ROSTANG", "PUGET THENIERS", "REVEST LES ROCHES", "RIGAUD", "RIMPLAS", "ROQUEBILLIERE", "ROQUESTERON", "ROUBION", "ROURE", "SAINTE-AGNES", "SAINT-ANTONIN", "SAINT-AUBAN", "SAINT-DALMAS-LE-SELVAGE", "SAINT-ETIENNE-DE-TINEE", "SAINT-LEGER", "SAINT-MARTIN-D'ENTRAUNES", "SAINT-MARTIN-VESUBIE", "SAINT-VALLIER-DE-THIEY", "SALLAGRIFFON", "SAORGE", "SAUZE", "SERANON", "SIGALE", "SOSPEL", "THIERY", "TOUDON", "LA TOUR", "TOURNEFORT", "UTELLE", "VALDEBLORE", "VALDEROURE", "VENANSON", "VILLENEUVE-D'ENTRAUNES", "LA BRIGUE", "TENDE", "VALBERG", "PEIRA CAVA"], "09": ["ANTRAS", "APPY", "ARTIGUES", "ASCOU", "AUGIREIN", "AULUS-LES-BAINS", "AUZAT", "AXIAT", "AX-LES-THERMES", "BALACET", "BESTIAC", "BETHMALE", "BONAC-IRAZEIN", "LE BOSC", "BOUSSENAC", "CARCANIERES", "CAUSSOU", "CAYCHAX", "CAZENAVE-SERRES-ET-ALLENS", "GALEY", "GENAT", "GESTIES", "GOURBIT", "HOSPITALET PRES L AN", "IGNAUX", "ILLIER-ET-LARAMADE", "LAPEGE", "LARCAT", "LARNAT", "LERCOUL", "LORDAT", "MERENS-LES-VALS", "MIJANES", "MONTAILLOU", "MONTSEGUR", "ORGEIX", "ORLU", "ORUS", "PERLES-ET-CASTELET", "LE PLA", "LE PORT", "PRADES", "LE PUCH", "QUERIGUT", "ROUZE", "SAINT-JEAN-DU-CASTILLONNAIS", "SAINT-LARY", "SAURAT", "SAVIGNAC-LES-ORMEAUX", "SENCONAC", "SENTEIN", "SIGUER", "SORGEAT", "TIGNAC", "VAYCHIS", "VERNAUX", "VAL-DE-SOS"], "25": ["LES ALLIES", "AMATHAY-VESIGNEUX", "ARC-SOUS-MONTENOT", "LE BARBOUX", "BELFAYS", "LE BIZOT", "BONNEVAUX", "LA BOSSE", "BREY-ET-MAISON-DU-BOIS", "CERNAY-L'EGLISE", "CHAMESEY", "CHAPELLE DES BOIS", "CHATELBLANC", "LA CHAUX", "CHAUX-NEUVE", "LES COMBES", "COUR ST MAURICE", "COURVIERES", "LE CROUZET", "FERRIERES-LE-LAC", "FOURCATIER-ET-MAISON-NEUVE", "FROIDEVAUX", "GELLIN", "GERMEFONTAINE", "GEVRESIN", "GILLEY", "GRAND COMBE CHATELEU", "GRAND'COMBE-DES-BOIS", "GRANDFONTAINE-SUR-CREUSE", "LA GRANGE", "LES GRANGETTES", "LES GRAS", "HAUTERIVE-LA-FRESSE", "LES HOPITAUX-NEUFS", "LES HOPITAUX-VIEUX", "JOUGNE", "LABERGEMENT-SAINTE-MARIE", "VILLERS LE LAC", "LONGECHAUX", "LONGEMAISON", "LA LONGEVILLE", "LONGEVILLES-MONT-D'OR", "LE LUHIER", "MAISONS-DU-BOIS-LIEVREMONT", "MALBUISSON", "MALPAS", "LE MEMONT", "METABIEF", "MONTBENOIT", "MONTFLOVIN", "MONTLEBON", "MONTPERREUX", "MOUTHE", "NARBIEF", "OUVANS", "OYE-ET-PALLET", "PETITE-CHAUX", "LES PLAINS-ET-GRANDS-ESSARTS", "LA PLANEE", "LES PONTETS", "RECULFOZ", "REMORAY-BOUJEONS", "RENEDALE", "ROCHEJEAN", "RONDEFONTAINE", "SAINT-ANTOINE", "SAINTE-COLOMBE", "SAINT-POINT-LAC", "SARRAGEOIS", "THIEBOUHANS", "TOUILLON-ET-LOUTELET", "TREVILLERS", "URTIERE", "VAUX-ET-CHANTEGRUE", "VERRIERES-DE-JOUX", "VILLE-DU-PONT", "VILLERS-LA-COMBE", "VILLERS-SOUS-CHALAMONT", "STATIONS"], "31": ["ARTIGUE", "BAGNERES-DE-LUCHON", "BAREN", "BENQUE-DESSOUS-ET-DESSUS", "BILLIERE", "BOURG-D'OUEIL", "CASTILLON-DE-LARBOUST", "CATHERVIELLE", "CAUBOUS", "CAZARILH-LASPENES", "CAZEAUX-DE-LARBOUST", "CIRES", "GARIN", "GOUAUX-DE-LARBOUST", "GOUAUX-DE-LUCHON", "JURVIELLE", "JUZET-DE-LUCHON", "MAYREGNE", "MONTAUBAN-DE-LUCHON", "MOUSTAJON", "OO", "PORTET-D'ASPET", "PORTET-DE-LUCHON", "POUBEAU", "SACCOURVIELLE", "SAINT-AVENTIN", "SAINT-MAMET", "SAINT-PAUL-D'OUEIL", "SODE", "TREBONS-DE-LUCHON", "BINOS", "SUPERBAGNERES"], "38": ["LES ADRETS", "ALLEMOND", "ALLEVARD", "AMBEL", "AURIS", "AUTRANS", "AVIGNONET", "BEAUFIN", "BESSE", "LE BOURG-D'OISANS", "CHANTELOUVE", "LA CHAPELLE-DU-BARD", "CHATEAU BERNARD", "CHATELUS", "CHICHILIANNE", "CHOLONGE", "CHORANCHE", "CLAVANS-EN-HAUT-OISANS", "LA COMBE-DE-LANCEY", "CORDEAC", "CORPS", "CORRENCON-EN-VERCORS", "LES COTES-DE-CORPS", "ENTRAIGUES", "LA FERRIERE", "LE FRENEY-D'OISANS", "LA GARDE", "GRESSE-EN-VERCORS", "HUEZ", "HURTIERES", "LAFFREY", "LALLEY", "LANS-EN-VERCORS", "LAVAL", "LAVALDENS", "LAVARS", "MALLEVAL", "MARCIEU", "MAYRES-SAVEL", "MEAUDRE", "MENS", "MIZOEN", "MONESTIER-D'AMBEL", "MONESTIER-DE-CLERMONT", "MONT DE LANS", "MONTEYNARD", "MONT ST MARTIN", "LA MORTE", "LA MOTTE-D'AVEILLANS", "LA MOTTE-SAINT-MARTIN", "LE MOUTARET", "LA MURE", "NOTRE-DAME-DE-VAULX", "ORIS EN RATTIER", "ORNON", "OULLES", "OZ", "PELLAFOL", "PERCY", "LE PERIER", "PIERRE-CHATEL", "PINSOT", "PREBOIS", "PRESLES", "PROVEYSIEUX", "QUAIX-EN-CHARTREUSE", "RENCUREL", "REVEL", "SAINT-ANDEOL", "SAINT-AREY", "SAINT-BAUDILLE-ET-PIPET", "SAINT-BERNARD", "SAINT-CHRISTOPHE-EN-OISANS", "SAINT-GUILLAUME", "SAINT-HILAIRE", "SAINT-HONORE", "SAINT-JEAN-DE-VAULX", "SAINT-JEAN-D'HERANS", "ST JEAN LE VIEUX", "SAINTE-LUCE", "SAINTE-MARIE-DU-MONT", "SAINT-MAURICE-EN-TRIEVES", "SAINT-MAXIMIN", "SAINT-MICHEL-EN-BEAUMONT", "ST MURY MONTEYMOND", "SAINT-NIZIER-DU-MOUCHEROTTE", "SAINT-PANCRASSE", "SAINT-PIERRE-D'ALLEVARD", "SAINT-PIERRE-DE-CHARTREUSE", "SAINT-PIERRE-DE-MESAGE", "ST PHILIBERT D ENTREMONT", "SAINT-SEBASTIEN", "SAINT-THEOFFREY", "LA SALETTE-FALLAVAUX", "LE SAPPEY-EN-CHARTREUSE", "SARCENAS", "SIEVOZ", "SUSVILLE", "THEYS", "TREFFORT", "TREMINIS", "VALBONNAIS", "LA VALETTE", "VALJOUFFREY", "VAUJANY", "VENON", "VENOSC", "VILLARD DE LANS", "VILLARD NOTRE DAME", "VILLARD RECULAS", "VILLARD REYMOND", "VILLARD ST CHRISTOPH", "CHAMROUSSE", "SEPT LAUX", "LE PLEYNET", "LES DEUX-ALPES", "CHATEL-EN-TRIEVES", "COLLET D ALLEVAR", "CRETS EN BELLEDONNE", "AUTRANS-MEAUDRE EN VERCORS", "L'ALPE-DE-VENOSC", "L'ALPE-D'HUEZ"], "39": ["ABERGEMENT-LES-THESY", "ARSURE-ARSURETTE", "BELLECOMBE", "BELLEFONTAINE", "BIEF-DES-MAISONS", "BIEF-DU-FOURG", "BILLECUL", "BOIS-D'AMONT", "LES BOUCHOUX", "CERNANS", "CERNIEBAUD", "LES CHALESMES", "CHARENCY", "CHATELNEUF", "LA CHAUMUSSE", "CHAUX DES PRES", "LA CHAUX-DU-DOMBIEF", "CHEVROTAINE", "CONTE", "CRANS", "LES CROZETS", "CUVIER", "DOYE", "ENTRE-DEUX-MONTS", "ESSERVAL-TARTRE", "ETIVAL", "LA FAVIERE", "FONCINE-LE-BAS", "FONCINE-LE-HAUT", "FRAROZ", "GILLOIS", "GRANDE-RIVIERE CHATEAU", "LAJOUX", "LAMOURA", "LA LATETTE", "LEMUY", "LENT", "LESCHERES", "LONGCHAUMOIS", "LONGCOCHON", "LOULLE", "MENETRUX-EN-JOUX", "MIEGES", "MIGNOVILLARD", "MONTMARLON", "MORBIER", "HAUTS DE BIENNE", "MOURNANS-CHARBONNY", "LES MOUSSIERES", "LES NANS", "NOZEROY", "ONGLIERES", "LA PESSE", "PILLEMOINE", "PLENISE", "PLENISETTE", "PREMANON", "RIX", "LES ROUSSES", "SAFFLOZ", "SUPT", "THESY", "VALEMPOULIERES"], "42": ["APINAC", "LE BESSAT", "BOURG-ARGENTAL", "CERVIERES", "CHALMAZEL", "LA CHAMBA", "LA CHAMBONIE", "LA CHAPELLE-EN-LAFAYE", "COLOMBIER", "LA COTE-EN-COUZAN", "ESTIVAREILLES", "FONTANES", "GRAIX", "GUMIERES", "JONZIEUX", "LERIGNEUX", "MARCENOD", "MARLHES", "MAROLS", "MERLE-LEIGNEC", "MONTARCHER", "NOIRETABLE", "PLANFOY", "ROCHE", "ST BONNET LE CHATEAU", "ST GENEST MALIFAUX", "ST GEORGES EN COUZAN", "ST HILAIRE CUSSON LA VALMITTE", "SAINT-JEAN-LA-VETRE", "SAINT-JEAN-SOLEYMIEUX", "ST JULIEN MOLIN MOLE", "SAINT-JUST-EN-BAS", "SAINT-NIZIER-DE-FORNAS", "SAINT-PRIEST-LA-PRUGNE", "SAINT-PRIEST-LA-VETRE", "ST REGIS DU COIN", "SAINT-ROMAIN-LES-ATHEUX", "LES SALLES", "SAUVAIN", "TARENTAISE", "LA TOURETTE", "LA TUILIERE", "USSON EN FOREZ", "LA VALLA-SUR-ROCHEFORT", "LA VERSANNE", "CHAUSSETERRE"], "63": ["AIX-LA-FAYETTE", "ANZAT-LE-LUGUET", "ARDES", "AURIERES", "AVEZE", "BAFFIE", "BAGNOLS", "BESSE-ET-SAINT-ANASTAISE", "BIOLLET", "LA BOURBOULE", "BOURG LASTIC", "BRIFFONS", "LE BRUGERON", "LA CELLE", "CHAMBON-SUR-DOLORE", "CHAMBON-SUR-LAC", "CHAMEANE", "CHAMPAGNAT LE JEUNE", "LA CHAPELLE-MARCOUSSE", "CHASSAGNE", "CHASTREIX", "CHATEAUNEUF-LES-BAINS", "LA CHAULME", "COMPAINS", "CONDAT-EN-COMBRAILLE", "CONDAT LES MONTBOISS", "CROS", "DAUZAT-SUR-VODABLE", "DORANGES", "ECHANDELYS", "EGLISENEUVE-D'ENTRAIGUES", "EGLISOLLES", "ESPINCHAL", "FAYET-RONAYE", "FERNOEL", "FOURNOLS", "GELLES", "GIAT", "LA GODIVELLE", "LA GOUTELLE", "GRANDRIF", "GRANDVAL", "HERMENT", "HEUME L EGLISE", "LACHAUX", "LAQUEUILLE", "LASTIC", "LA TOUR-D'AUVERGNE", "MAYRES", "MAZAYE", "MAZOIRES", "MEDEYROLLES", "MESSEIX", "LE MONESTIER", "MONT DORE", "MONTEL-DE-GELAT", "MURAT-LE-QUAIRE", "MUROL", "NEBOUZAT", "NOVACELLES", "OLBY", "ORCIVAL", "PERPEZAT", "PICHERANDE", "PONTAUMUR", "PRONDINES", "PULVERIERES", "PUY-SAINT-GULMIER", "LA RENAUDIE", "ROCHE CHARLES LA MAY", "ROCHEFORT-MONTAGNE", "SAILLANT", "SAINT-ALYRE-D'ARLANC", "SAINT-ALYRE-ES-MONTAGNE", "SAINT-AMANT-ROCHE-SAVINE", "SAINT-ANTHEME", "SAINT-AVIT", "SAINT-BONNET-LE-BOURG", "SAINT-BONNET-LE-CHASTEL", "ST BONNET PRES ORCIVAL", "SAINTE-CATHERINE", "SAINT-CLEMENT-DE-VALORGUE", "SAINT-DONAT", "SAINT-ELOY-LA-GLACIERE", "SAINT-ETIENNE-DES-CHAMPS", "SAINT-GENES-CHAMPESPE", "SAINT-GENES-LA-TOURETTE", "ST GERMAIN PRES HERM", "ST GERMAIN L HERM", "SAINT-GERVAIS-D'AUVERGNE", "SAINT-GERVAIS-SOUS-MEYMONT", "ST HERENT", "SAINT-HILAIRE-LES-MONGES", "ST JEAN ST GERVAIS", "SAINT-JULIEN-PUY-LAVEZE", "SAINT-MARTIN-DES-OLMES", "SAINT-NECTAIRE", "SAINT-PIERRE-COLAMINE", "SAINT-PIERRE-LA-BOURLHONNE", "SAINT-PIERRE-LE-CHASTEL", "SAINT-PIERRE-ROCHE", "SAINT-ROMAIN", "SAINT-SATURNIN", "SAINT-SAUVES-D'AUVERGNE", "SAINT-SAUVEUR-LA-SAGNE", "SAINT-SULPICE", "SAINT-VICTOR-LA-RIVIERE", "ST VICTOR MONTVIANEIX", "SAULZET LE FROID", "SAUVAGNAT", "SAUVESSANGES", "SINGLES", "TAUVES", "TORTEBESSE", "TRALAIGUES", "TREMOUILLE-SAINT-LOUP", "VALBELEIX", "VALCIVIERES", "VALZ SOUS CHATEAUNEU", "VERNET-LA-VARENNE", "VERNET STE MARGUERIT", "VERNEUGHEOL", "VERNINES", "VIVEROLS", "VOINGT", "VOLLORE-MONTAGNE", "VOLLORE-VILLE", "SUPER BESSE"], "64": ["AINHOA", "ALDUDES", "ARETTE", "ARNEGUY", "BANCA", "BORCE", "CETTE-EYGUN", "EAUX-BONNES", "ESTERENCUBY", "ETCHEBAR", "ETSAUT", "GABAT", "HOSTA", "LACARRY ARHAN CHARRI", "LARRAU", "LESCUN", "LICQ-ATHEREY", "LOURDIOS-ICHERE", "SAINTE-ENGRACE", "SAINT-JUST-IBARRE", "SAINT PEE SUR NIVELLE", "SARE", "URDOS", "UREPEL", "GOURETTE", "EAUX CHAUDES"], "65": ["ADERVIELLE-POUCHERGUES", "ANCIZAN", "ARAGNOUET", "ARCIZANS-DESSUS", "ARDENGOST", "ARREAU", "ARRENS-MARSOUS", "ARTALENS-SOUIN", "ARTIGUES", "ASPIN-AURE", "AUCUN", "AULON", "AVAJAN", "AZET", "BAREILLES", "BARLEST", "BARRANCOUEU", "BAZUS-AURE", "BEAUDEAN", "BETPOUEY", "BEYREDE-JUMET-CAMOUS", "BORDERES-LOURON", "BOURISP", "BUN", "CADEAC", "CADEILHAN-TRACHERE", "CAMPAN", "CAMPARAN", "CAUTERETS", "CAZAUX-DEBAT", "CAZAUX-FRECHET-ANERAN-CAMORS", "ENS", "ESBAREICH", "ESQUIEZE-SERE", "ESTAING", "ESTARVIELLE", "ESTENSAN", "ESTERRE", "FERRERE", "FRECHET-AURE", "GAILLAGOS", "GAVARNIE", "GEDRE", "GENOS", "GERM", "GOUAUX", "GRAILHEN", "GREZIAN", "GRUST", "GUCHAN", "GUCHEN", "ILHET", "JEZEAU", "LANCON", "LOUDENVIELLE", "LOUDERVIELLE", "LUZ-SAINT-SAUVEUR", "MONT", "PAILHAC", "RIS", "SAILHAN", "SAINT-LARY-SOULAN", "SASSIS", "SAZOS", "SERS", "SIREIX", "SOST", "TRAMEZAIGUES", "UZ", "VIELLA", "VIELLE AURE", "VIELLE-LOURON", "VIER-BORDES", "VIEY", "VIGNEC", "BAREGES", "GAVARNIE-GEDRE"], "66": ["L'ALBERE", "AMELIE-LES-BAINS-PALALDA", "LES ANGLES", "ANGOUSTRINE-VILLENEUVE-DES-ESCALDES", "ANSIGNAN", "ARBOUSSOLS", "ARLES-SUR-TECH", "AYGUATEBIA-TALAU", "BAILLESTAVY", "LA BASTIDE", "BOLQUERE", "BOURG-MADAME", "LA CABANASSE", "CAIXAS", "CALMEILLES", "CAMPOME", "CAMPOUSSY", "CANAVEILLES", "CASEFABRE", "CASTEIL", "CATLLAR", "CAUDIES-DE-CONFLENT", "CONAT", "CORSAVY", "COUSTOUGES", "DORRES", "LES CLUSES", "EGAT", "ENVEITG", "ERR", "ESCARO", "ESPIRA-DE-CONFLENT", "ESTAVAR", "ESTOHER", "EYNE", "FELLUNS", "FENOUILLET", "FILLOLS", "FINESTRET", "FONTPEDROUSE", "FONTRABIOUSE", "FORMIGUERES", "FOSSE", "FUILLA", "GLORIANES", "JOCH", "JUJOLS", "LAMANERE", "LANSAC", "LATOUR-DE-CAROL", "LESQUERDE", "LA LLAGONNE", "LLAURO", "LLO", "MANTET", "LOS MASOS", "MATEMALE", "MOLITG-LES-BAINS", "MONTALBA-LE-CHATEAU", "MONTAURIOL", "MONTBOLO", "MONTFERRER", "MONT LOUIS", "MONTNER", "MOSSET", "NAHUJA", "NOHEDES", "NYER", "FONT-ROMEU-ODEILLO-VIA", "OLETTE", "OMS", "OREILLA", "OSSEJA", "PALAU-DE-CERDAGNE", "PEZILLA-DE-CONFLENT", "PLANES", "PLANEZES", "PORTA", "PORTE-PUYMORENS", "PRATS-DE-MOLLO-LA-PRESTE", "PRATS DE SOURNIA", "PRUGNANES", "PRUNET-ET-BELPUIG", "PUYVALADOR", "PY", "RABOUILLET", "RAILLEU", "RASIGUERES", "REAL", "RIGARDA", "RODES", "SAHORRE", "SAILLAGOUSE", "SAINT-ARNAC", "SAINTE-LEOCADIE", "SAINT-MARSAL", "SAINT-MARTIN", "SAINT-MICHEL-DE-LLOTES", "SAINT-PIERRE-DELS-FORCATS", "SANSA", "SAUTO", "SERDINYA", "SERRALONGUE", "SOUANYAS", "SOURNIA", "TAILLET", "TARERACH", "TARGASSONNE", "TAULIS", "TAURINYA", "LE TECH", "THUES-ENTRE-VALLS", "TORDERES", "TREVILLACH", "TRILLA", "UR", "URBANYA", "VALCEBOLLERE", "VALMANYA", "VILLEFRANCHE-DE-CONFLENT", "VIRA", "VIVES", "LE VIVIER", "SUPERBOLQUERE"], "73": ["AIGUEBLANCHE", "AILLON-LE-JEUNE", "AILLON-LE-VIEUX", "AIME", "ALBIEZ-LE-JEUNE", "ALBIEZ MONTROND", "ALLONDAZ", "LES ALLUES", "APREMONT", "ARITH", "ARVILLARD", "AUSSOIS", "LES AVANCHERS-VALMOREL", "AVRIEUX", "BEAUFORT", "BEAUNE", "BELLECOMBE-EN-BAUGES", "BELLENTRE", "BESSANS", "LE BOIS", "BONNEVAL", "BONNEVAL-SUR-ARC", "BONVILLARD", "BONVILLARET", "BOURGET-EN-HUILE", "BOURG-SAINT-MAURICE", "BOZEL", "BRAMANS", "BRIDES-LES-BAINS", "CELLIERS", "CHAMPAGNY-EN-VANOISE", "CHAMP LAURENT", "LA CHAPELLE-DU-MONT-DU-CHAT", "CHAPELLES LES", "LA CHAPELLE-SAINT-MARTIN", "LE CHATELARD", "CLERY", "COHENNOZ", "LA COMPOTE", "CONJUX", "CORBEL", "LA COTE-D'AIME", "CREST-VOLAND", "CURIENNE", "LES DESERTS", "DOUCY EN BAUGES", "ECOLE", "ENTREMONT-LE-VIEUX", "FEISSONS SUR ISERE", "FEISSONS SUR SALINS", "FLUMET", "FONTAINE-LE-PUITS", "FONTCOUVERTE-LA-TOUSSUIRE", "LA GIETTAZ", "GRANIER", "HAUTECOUR", "HAUTELUCE", "JARRIER", "JARSY", "LANDRY", "LANSLEBOURG-MONT-CENIS", "LANSLEVILLARD", "LESCHERAINES", "LONGEFOY", "MACOT-LA-PLAGNE", "MERCURY", "MONTAGNY", "MONTAIMONT", "MONTENDRY", "MONTGELLAFREY", "MONTGILBERT", "MONTGIROD", "MONTRICHER-ALBANNE", "MONTROND", "MONTSAPEY", "MONTVALEZAN", "LA MOTTE-EN-BAUGES", "NAVES", "NOTRE-DAME-DE-BELLECOMBE", "LE NOYER", "ONTEX", "ORELLE", "PEISEY-NANCROIX", "LA PERRIERE", "PLANAY", "PLANCHERINE", "LE PONTET", "PRALOGNAN-LA-VANOISE", "PUSSY", "PUYGROS", "QUEIGE", "ROGNAIX", "SAINT-ALBAN-DES-HURTIERES", "SAINT-ALBAN-DES-VILLARDS", "SAINT-ANDRE", "SAINT-BON-TARENTAISE", "ST COLOMBAN DES VILLARDS", "SAINTE-FOY-TARENTAISE", "ST FRANC", "SAINT-FRANCOIS-DE-SALES", "ST FRANCOIS LONGCHAMP", "SAINT-GEORGES-DES-HURTIERES", "ST GERMAIN LA CHAMBOTTE", "SAINT-JEAN-D'ARVES", "ST JEAN DE BELLEVILLE", "SAINT-JEAN-DE-LA-PORTE", "SAINT-MARCEL", "SAINT-MARTIN-D'ARC", "ST MARTIN DE BELLEVILLE", "SAINT-MARTIN-DE-LA-PORTE", "SAINT-MICHEL-DE-MAURIENNE", "ST NICOLAS LA CHAPELLE", "SAINT-PANCRACE", "SAINT-PIERRE-D'ALVEY", "ST PIERRE DE BELLEVILLE", "SAINT-PIERRE-DE-SOUCY", "SAINTE-REINE", "SAINT-SORLIN-D'ARVES", "SALINS LES THERMES", "SEEZ", "SOLLIERES-SARDIERES", "TERMIGNON", "THOIRY", "LA THUILE", "THYL", "TIGNES", "VAL D ISERE", "VALEZAN", "VALLOIRE", "VALMEINIER", "VERTHEMEX", "VILLARD D HERY", "VILLARD LEGER", "VILLARD SALLET", "VILLARD SUR DORON", "VILLAREMBERT", "VILLARGONDRAN", "VILLARLURIN", "VILLARODIN-BOURGET", "VILLAROGER", "LA PLAGNE", "VALFREJUS", "LA PRAZ", "VAL THORENS", "VALMOREL", "VAL CLARET", "VAL CENIS", "LA TOUSSUIRE", "LES SAISIES", "LA NORMA", "MORIOND", "MONTCHAVIN", "MERIBEL", "LES MENUIRES", "SALINS-FONTAINE", "LA FECLAZ", "COURCHEVEL", "LE CORBIER", "LES BELLEVILLE", "LA PLAGNE TARENTAISE", "LES AVANCHERS", "ARECHES", "LES ARCS", "ALBIEZ LE VIEUX", "AIME-LA-PLAGNE"], "74": ["ABONDANCE", "ALEX", "ARACHES-LA-FRASSE", "ARBUSIGNY", "AVIERNOZ", "LA BAUME", "BELLEVAUX", "BERNEX", "LE BIOT", "BOEGE", "BOGEVE", "BONNEVAUX", "LE BOUCHET", "BRIZON", "BURDIGNIN", "CHAMONIX-MONT-BLANC", "CHAMPANGES", "CHAPELLE D ABONDANCE", "LA CHAPELLE-RAMBAUD", "CHAPELLE ST MAURICE", "CHATEL", "CHATILLON-SUR-CLUSES", "CHEVENOZ", "LES CLEFS", "LA CLUSAZ", "COMBLOUX", "CONTAMINES MONTJOIE", "CONTAMINE SARZIN", "CORDON", "LA COTE-D'ARBROZ", "DEMI-QUARTIER", "ENTREMONT", "ENTREVERNES", "ESSERT-ROMAND", "ESSERTS SALEVE", "FETERNES", "LA FORCLAZ", "PETIT BORNAND LES GLIERES", "LES GETS", "LE GRAND-BORNAND", "HABERE-LULLIN", "HABERE POCHE", "LES HOUCHES", "LARRINGES", "LESCHAUX", "LUGRIN", "LULLIN", "LULLY", "LYAUD", "MANIGOD", "MAXILLY-SUR-LEMAN", "MEGEVE", "MEGEVETTE", "MENTHONNEX-EN-BORNES", "MENTHONNEX SOUS CLER", "MESSERY", "MIEUSSY", "MONNETIER-MORNEX", "MONTRIOND", "MONT SAXONNEX", "MORILLON", "MORZINE", "LA MURAZ", "NANCY-SUR-CLUSES", "NEUVECELLE", "NOVEL", "LES OLLIERES", "ONNION", "ORCIER", "PASSY", "PEILLONNEX", "LE PETIT-BORNAND-LES-GLIERES", "PRAZ-SUR-ARLY", "LE REPOSOIR", "REYVROZ", "LA RIVIERE-ENVERSE", "SAINT-ANDRE-DE-BOEGE", "SAINT-BLAISE", "SAINT-EUSTACHE", "SAINT-GERVAIS-LES-BAINS", "SAINT-JEAN-D'AULPS", "SAINT-JEAN-DE-SIXT", "SAINT-JEAN-DE-THOLOME", "SAINT-LAURENT", "SAINT-PAUL-EN-CHABLAIS", "SAINT-SIGISMOND", "SAINT-SYLVESTRE", "SAMOENS", "LE SAPPEY", "SAVIGNY", "SAXEL", "SERRAVAL", "SERVOZ", "SEYTHENEX", "SEYTROUX", "SIXT-FER-A-CHEVAL", "TANINGES", "THOLLON-LES-MEMISES", "THONES", "THORENS-GLIERES", "LA TOUR", "VACHERESSE", "VAILLY", "VALLORCINE", "VERCHAIX", "LA VERNAZ", "VILLARD", "LES VILLARDS-SUR-THONES", "VILLY-LE-BOUVERET", "VINZIER", "VOVRAY-EN-BORNES", "SANCELLEMOZ", "PRAZ DE LYS", "LES PRAZ-DE-CHAMONIX", "PRAZ COUTANT", "LE PLATEAU-D'ASSY", "ORANGE", "LE MONT-D'ARBOIS", "LE MONT-BLANC-D'ASSY", "MARTEL DE JANVILLE", "GUEBRIANT", "FLAINE", "LE CHINAILLON", "FAVERGES-SEYTHENEX", "LES CARROZ", "LES BOSSONS", "AVORIAZ", "ARGENTIERE"], "88": ["ARRENTES DE CORCIEUX", "LA BRESSE", "BAN SUR MEURTHE CLEF", "GERARDMER", "LE VALTIN", "VENTRON"]}, "urban_communes": {"06": ["NICE"], "13": ["MARSEILLE"], "21": ["DIJON"], "30": ["NIMES"], "31": ["TOULOUSE", "TOURNEFEUILLE", "COLOMIERS"], "33": ["BORDEAUX"], "34": ["MONTPELLIER", "BEAULIEU", "CASTRIES", "MONTAUD", "RESTINCLIERES", "SAINT-DREZERY", "SAINT-GENIES-DES-MOURGUES", "SUSSARGUES", "CASTELNAU-LE-LEZ", "SAINT JEAN DE VEDAS", "PEROLS", "MURVIEL-LES-MONTPELLIER", "PIGNAN", "SAUSSAN", "COURNONSEC", "COURNONTERRAL", "BAILLARGUES", "SAINT-BRES", "SAINT-GEORGES D'ORQUES", "FABREGUES", "PRADES-LE-LEZ", "VENDARGUES", "VILLENEUVE-LES-MAGUELONE", "GRABELS", "CLAPIERS", "JACOU", "LAVERUNE", "LE CRES", "LATTES", "MONTFERRIER-SUR-LEZ", "JUVIGNAC"], "35": ["RENNES"], "38": ["GRENOBLE", "VEUREY-VOROIZE", "SAINT EGREVE", "ECHIROLLES", "SEYSSINET-PARISET", "SEYSSINS", "MONTCHABOUD", "MEYLAN", "BRESSON", "EYBENS", "POISAT", "NOYAREY", "SASSENAGE", "SAINT MARTIN D'HERES", "CHAMP SUR DRAC", "JARRIE", "VARCES-ALLIERES-ET-RISSET", "FONTAINE", "GIERES", "VENON", "CLAIX", "CORENC", "LA TRONCHE", "CHAMPAGNIER", "PONT DE CLAIX", "QUAIX EN CHARTREUSE", "SAINT MARTIN LE VINOUX"], "42": ["SAINT ETIENNE", "VILLARS", "SAINT GENEST-LERPT"], "44": ["NANTES"], "45": ["ORLEANS"], "51": ["REIMS"], "54": ["NANCY"], "59": ["LILLE", "LAMBERSART", "CAPINGHEM", "HELLEMMES", "EURALILLE"], "63": ["CLERMONT-FERRAND"], "67": ["STRASBOURG", "BREUSCHWICKERSHEIM", "BLAESHEIM", "ESCHAU", "PLOBSHEIM", "REICHSTETT", "GEISPOLSHEIM", "KOLBSHEIM", "ECKBOLSHEIM", "WOLFISHEIM", "OBERSCHAEFFOLSHEIM", "ACHENHEIM", "OBERHAUSBERGEN", "MITTELHAUSBERGEN", "NIEDERHAUSBERGEN", "SCHILTIGHEIM", "LINGOLSHEIM", "ILLKIRCH-GRAFFENSTADEN", "LAMPERTHEIM", "MUNDOLSHEIM", "SOUFFELWEYERSHEIM", "OSTWALD", "ECKWERSHEIM", "VENDENHEIM", "LA WANTZENAU", "FEGERSHEIM", "LIPSHEIM", "BISCHHEIM", "HOENHEIM", "HOLTZHEIM", "ENTZHEIM", "HANGENBIETEN", "OSTHOFFEN"], "69": ["LYON", "VILLEURBANNE", "VENISSIEUX", "CALUIRE-ET-CUIRE", "BRON"], "73": ["CHAMBERY"], "74": ["ANNECY"], "76": ["ROUEN", "LE GRAND-QUEVILLY", "LE PETIT-QUEVILLY", "DARNETAL", "BOIS-GUILLAUME", "BONSECOURS", "LE MESNIL-ESNARD", "DEVILLE-LES-ROUEN", "SOTTEVILLE-LES-ROUEN", "BIHOREL", "AMFREVILLE-LA-MI-VOIE", "NOTRE-DAME-DE-BONDEVILLE"], "83": ["TOULON", "LA GARDE", "SIX-FOURS-LES-PLAGES", "LA VALETTE-DU-VAR", "OLLIOULES", "LE REVEST-LES-EAUX", "LE PRADET", "LA CRAU", "CARQUEIRANNE", "HYERES", "SAINT-MANDRIER-SUR-MER", "LA SEYNE-SUR-MER"]}}};
+const S = DATA.schenker, C = DATA.clot;
+const FMAX = S.forfait_max, PLO = S.per100_lo;
+const euro = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+let svc = 'std';
+const el = id => document.getElementById(id);
+
+// dept name lookup
+function deptName(code){ return (S.names[code]||C[code]&&'Département '+code) || null; }
+
+// ---- Grille tarifaire (lecture seule — édition à la source prévue plus tard) ----
+const CLOT_COLS = ['XS ≤100 kg','S 101-250 kg','1 palette','2 palettes','3 palettes','4 palettes','5 palettes','6 palettes'];
+function clotGet(dept, idx){ return idx===0 ? C[dept].xs : idx===1 ? C[dept].s : C[dept].pal[idx-2]; }
+function schCols(grid){
+  if(grid.startsWith('pallet')) return [1,2,3,4,5].map(n=>n+' palette'+(n>1?'s':''));
+  const f = FMAX.map(v=>'≤'+v+' kg');
+  const r = PLO.map((v,i)=> i<PLO.length-1 ? v+'–'+(PLO[i+1]-1)+' kg' : '≥'+v+' kg');
+  return f.concat(r);
+}
+function schGet(grid, dept, idx){ return S[grid][dept][idx]; }
+
+function openTarif(carrier, grid, dept, idx){
+  const cols = carrier==='clot' ? CLOT_COLS : schCols(grid);
+  const depts = Object.keys(carrier==='clot' ? C : S[grid]).sort();
+  const get = (d,i)=> carrier==='clot' ? clotGet(d,i) : schGet(grid,d,i);
+  let rows='';
+  depts.forEach(d=>{
+    const isHl = d===dept;
+    let cells='';
+    cols.forEach((label,i)=>{
+      const cellHl = isHl && i===idx;
+      cells += `<td class="${cellHl?'hl':''}">${euro(get(d,i))}</td>`;
+    });
+    rows += `<tr class="${isHl?'hlrow':''}" id="tarifrow-${carrier}-${grid}-${d}"><th>${d}${isHl?' ←':''}</th>${cells}</tr>`;
+  });
+  const head = '<th></th>'+cols.map(c=>`<th>${c}</th>`).join('');
+  let titleGrid;
+  const altSuffix = grid.endsWith('_alt') ? ' (localités d\'altitude)' : '';
+  if(carrier==='clot') titleGrid='Grille tarifaire';
+  else if(grid==='system'||grid==='system_alt') titleGrid='Tarif au poids — Standard'+altSuffix;
+  else if(grid==='prem13'||grid==='prem13_alt') titleGrid='Tarif au poids — Premium 13'+altSuffix;
+  else if(grid==='pallet'||grid==='pallet_alt') titleGrid='Tarif à la palette — Standard'+altSuffix;
+  else titleGrid='Tarif à la palette — Premium 13'+altSuffix;
+  el('modalTitle').textContent = (carrier==='clot'?'CLOT':'DB Schenker')+' — '+titleGrid;
+  el('modalTable').innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+  el('modalOverlay').classList.add('open');
+  requestAnimationFrame(()=>{ const row=document.getElementById(`tarifrow-${carrier}-${grid}-${dept}`); if(row) row.scrollIntoView({block:'center'}); });
+}
+function closeTarif(){ el('modalOverlay').classList.remove('open'); }
+el('modalOverlay').addEventListener('click', e=>{ if(e.target===el('modalOverlay')) closeTarif(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeTarif(); });
+
+document.querySelectorAll('#svc button').forEach(b=>{
+  b.onclick=()=>{ svc=b.dataset.v;
+    document.querySelectorAll('#svc button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    render(); };
+});
+['poids','pal','palkg','cp','tgoClot','tgoSch','fraisClot','fraisSch','ville'].forEach(id=> el(id).addEventListener('input', render));
+el('altitude').addEventListener('change', render);
+el('urbain').addEventListener('change', render);
+el('palMinus').onclick=()=>{ const v=Math.max(0,(parseInt(el('pal').value,10)||0)-1); el('pal').value=v; render(); };
+el('palPlus').onclick=()=>{ const v=Math.min(6,(parseInt(el('pal').value,10)||0)+1); el('pal').value=v; render(); };
+el('palkgHeavy').addEventListener('change', ()=>{ el('palkg').value = el('palkgHeavy').checked ? 25 : 10; render(); });
+
+const padDept = n => String(n).padStart(2,'0');
+function currentDeptNum(){
+  let v=(el('cp').value||'').trim();
+  if(/^[0-9]$/.test(v)) v='0'+v;
+  const d=cpToDept(v);
+  return d ? parseInt(d,10) : 54;
+}
+
+// Un changement de département invalide la ville et les cases altitude/centre urbain saisies pour l'ancien département.
+let lastDept = cpToDept(el('cp').value);
+function resetCityIfDeptChanged(){
+  const d = cpToDept(el('cp').value);
+  if(d !== lastDept){
+    el('ville').value='';
+    el('villesuggest').innerHTML='';
+    el('altitude').checked=false;
+    el('urbain').checked=false;
+    villeAuto=false;
+    lastDept = d;
+  }
+}
+
+el('cpMinus').onclick=()=>{ el('cp').value=padDept(Math.max(1,currentDeptNum()-1)); resetCityIfDeptChanged(); render(); };
+el('cpPlus').onclick=()=>{ el('cp').value=padDept(Math.min(98,currentDeptNum()+1)); resetCityIfDeptChanged(); render(); };
+el('cp').addEventListener('blur', ()=>{
+  const v=el('cp').value.trim();
+  if(/^[0-9]$/.test(v)){ el('cp').value='0'+v; }
+  resetCityIfDeptChanged();
+  render();
+});
+
+// ---- Auto-remplissage de la ville via l'API publique geo.api.gouv.fr (gratuite, sans clé) ----
+let villeAuto=false, cpFetchTimer=null;
+el('ville').addEventListener('input', ()=>{ villeAuto=false; el('villesuggest').innerHTML=''; });
+el('ville').addEventListener('blur', ()=>{ autoFlagFromVille(); render(); });
+el('cp').addEventListener('input', ()=>{
+  resetCityIfDeptChanged();
+  clearTimeout(cpFetchTimer);
+  const v=el('cp').value.trim();
+  el('villesuggest').innerHTML='';
+  if(!/^[0-9]{5}$/.test(v)) return;
+  cpFetchTimer=setTimeout(()=>lookupCommunes(v), 250);
+});
+async function lookupCommunes(cp){
+  try{
+    const res = await fetch(`https://geo.api.gouv.fr/communes?codePostal=${cp}&fields=nom&format=json`);
+    if(!res.ok) return;
+    const list = await res.json();
+    if(!Array.isArray(list) || !list.length) return;
+    if(list.length===1){
+      if(!el('ville').value || villeAuto){ el('ville').value=list[0].nom; villeAuto=true; autoFlagFromVille(); render(); }
+    } else {
+      el('villesuggest').innerHTML = list.map(c=>
+        `<button type="button" class="villechip" onclick="pickVille(this.textContent)">${c.nom}</button>`
+      ).join('');
+    }
+  }catch(e){ /* hors ligne ou API injoignable : on laisse la saisie manuelle */ }
+}
+function pickVille(nom){ el('ville').value=nom; villeAuto=true; el('villesuggest').innerHTML=''; autoFlagFromVille(); render(); }
+
+// ---- Détection auto localités d'altitude / centres urbains selon la ville saisie ----
+function normName(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim(); }
+function checkCityFlags(dept, ville){
+  const n = normName(ville);
+  if(!n || !dept) return;
+  const alt = S.altitude_communes && S.altitude_communes[dept];
+  if(alt && alt.some(c=>normName(c)===n)) el('altitude').checked = true;
+  const urb = S.urban_communes && S.urban_communes[dept];
+  if(urb && urb.some(c=>normName(c)===n)) el('urbain').checked = true;
+}
+function autoFlagFromVille(){ checkCityFlags(cpToDept(el('cp').value), el('ville').value); }
+
+function cpToDept(v){
+  v=(v||'').trim();
+  if(v.length>=2){ let d=v.slice(0,2); if(d==='20') return '20'; return d; }
+  return null;
+}
+
+// Schenker weight price
+function schWeight(code, poids, grid){
+  const v = S[grid][code]; if(!v) return null;
+  if(poids<=100){
+    for(let i=0;i<FMAX.length;i++){ if(poids<=FMAX[i]) return {p:v[i], how:'forfait ≤'+FMAX[i]+' kg', idx:i}; }
+  }
+  for(let i=PLO.length-1;i>=0;i--){
+    if(poids>=PLO[i]){ const t=v[9+i]; return {p: Math.round(poids/100*t*100)/100, how:euro(t)+' €/100 kg × '+poids+' kg', idx:9+i}; }
+  }
+  return null;
+}
+function schPallet(code, npal, grid){
+  const v=S[grid][code]; if(!v||npal<1||npal>5) return null;
+  return {p:v[npal-1], how:npal+' palette'+(npal>1?'s':''), idx:npal-1};
+}
+
+function render(){
+  const poidsMarch=parseFloat(el('poids').value);
+  const npal=parseInt(el('pal').value,10);
+  const palkg=parseFloat(el('palkg').value)||0;
+  const dept=cpToDept(el('cp').value);
+  const tgoClot=parseFloat(el('tgoClot').value)||0;
+  const tgoSch=parseFloat(el('tgoSch').value)||0;
+  const fraisClot=parseFloat(el('fraisClot').value)||0;
+  const fraisSch=parseFloat(el('fraisSch').value)||0;
+  const name=dept?deptName(dept):null;
+  el('deptname').textContent = dept ? (name?('→ '+name):('Département '+dept+' inconnu')) : '';
+
+  const poidsPal = (!isNaN(npal) && npal>0) ? npal*palkg : 0;
+  el('poidstotalfield').value = poidsMarch ? (poidsMarch+poidsPal) : '';
+
+  const out=el('out');
+  if(!poidsMarch||!dept||isNaN(npal)){
+    out.innerHTML='<div class="empty">Renseignez au moins le poids, les palettes et le département.</div>';
+    el('clotBrut').value=''; el('schBrut').value='';
+    return;
+  }
+  const poids = poidsMarch + poidsPal;
+  const fClot = 1 + tgoClot/100;
+  const fSch = 1 + tgoSch/100;
+  const wGridBase = svc==='std'?'system':'prem13';
+  const pGridBase = svc==='std'?'pallet':'palletp';
+  const altitude = el('altitude').checked;
+  const urbain = el('urbain').checked;
+  const hasAltW = altitude && S[wGridBase+'_alt'] && S[wGridBase+'_alt'][dept];
+  const hasAltP = altitude && S[pGridBase+'_alt'] && S[pGridBase+'_alt'][dept];
+  const wGrid = hasAltW ? wGridBase+'_alt' : wGridBase;
+  const pGrid = hasAltP ? pGridBase+'_alt' : pGridBase;
+  const URBAIN_FEE = 10.25;
+
+  // ---- Schenker ----
+  let sBest=null, sDetail='', sWarn='';
+  const sw = schWeight(dept, poids, wGrid);
+  const sp = npal>=1 ? schPallet(dept, npal, pGrid) : null;
+  const opts=[];
+  if(sw) opts.push({mode:'au poids', base:sw.p, how:sw.how, grid:wGrid, idx:sw.idx});
+  if(sp) opts.push({mode:'à la palette', base:sp.p, how:sp.how, grid:pGrid, idx:sp.idx});
+  if(opts.length){
+    opts.forEach(o=>o.final=Math.round((o.base*fSch+fraisSch+(urbain?URBAIN_FEE:0))*100)/100);
+    opts.sort((a,b)=>a.final-b.final);
+    sBest=opts[0];
+    const other=opts[1];
+    sDetail='<span class="k">Retenu :</span> '+sBest.mode+' — '+sBest.how;
+    if(other) sDetail+='<br><span class="k">Autre option :</span> '+other.mode+' '+euro(other.final)+' €';
+  } else {
+    if(npal>5) sWarn='Schenker palette s\'arrête à 5 ; au-delà, consultez un tarif spécifique.';
+  }
+  if(altitude && !hasAltW && !hasAltP){
+    sWarn=(sWarn?sWarn+' ':'')+'Aucune zone d\'altitude référencée pour ce département — tarif standard appliqué.';
+  }
+
+  // ---- CLOT ----
+  const c=C[dept]; let cVal=null, cHow='', cDelai='', cWarn='', clotIdx=null;
+  if(c){
+    if(poids<=100){ cVal=c.xs; cHow='XS (≤100 kg)'; clotIdx=0; }
+    else if(poids<=250){ cVal=c.s; cHow='S (101-250 kg)'; clotIdx=1; }
+    else if(npal>=1 && npal<=6){ cVal=c.pal[npal-1]; cHow=npal+' palette'+(npal>1?'s':''); clotIdx=2+(npal-1); }
+    else if(npal>6){ cWarn='CLOT s\'arrête à 6 palettes.'; }
+    cDelai=c.delai;
+  }
+  const cFinal = cVal!=null ? Math.round((cVal*fClot+fraisClot)*100)/100 : null;
+
+  el('clotBrut').value = cVal!=null ? euro(cVal)+' €' : '—';
+  el('schBrut').value = sBest ? euro(sBest.base)+' €' : '—';
+
+  // winner
+  let winner=null;
+  if(sBest && cFinal!=null) winner = sBest.final < cFinal ? 'sch' : (cFinal < sBest.final ? 'clot' : 'tie');
+  else if(sBest) winner='sch'; else if(cFinal!=null) winner='clot';
+
+  const svcLabel = svc==='std'?'Standard':'Premium 13';
+  const clotCard = `
+    <div class="carrier clot ${winner==='clot'?'won':''}">
+      ${winner==='clot'?'<span class="winner">Moins cher</span>':''}
+      <div class="name">CLOT</div>
+      <div class="svc">Standard</div>
+      ${cFinal!=null
+        ? `<div class="price">${euro(cFinal)}<span class="cur">€</span></div>
+           <div class="delai">Délai ${cDelai}</div>
+           <div class="mode"><span class="k">Barème :</span> ${cHow}${tgoClot?`<br><span class="k">dont TGo +${euro(tgoClot)} %</span>`:''}${fraisClot?`<br><span class="k">+ frais transporteur ${euro(fraisClot)} €</span>`:''}</div>
+           <button type="button" class="tarifbtn" onclick="openTarif('clot','main','${dept}',${clotIdx})">Voir le tarif ↗</button>`
+        : `<div class="price na">${cWarn||'Non tarifé'}</div>`}
+    </div>`;
+  const schCard = `
+    <div class="carrier schenker ${winner==='sch'?'won':''}">
+      ${winner==='sch'?'<span class="winner">Moins cher</span>':''}
+      <div class="name">DB Schenker</div>
+      <div class="svc">${svcLabel}</div>
+      ${sBest
+        ? `<div class="price">${euro(sBest.final)}<span class="cur">€</span></div>
+           <div class="mode">${sDetail}${tgoSch?`<br><span class="k">dont TGo +${euro(tgoSch)} %</span>`:''}${fraisSch?`<br><span class="k">+ frais transporteur ${euro(fraisSch)} €</span>`:''}${urbain?`<br><span class="k">+ centre urbain ${euro(URBAIN_FEE)} €</span>`:''}${(hasAltW||hasAltP)?`<br><span class="k">Tarif localité d'altitude appliqué</span>`:''}</div>
+           <button type="button" class="tarifbtn" onclick="openTarif('sch','${sBest.grid}','${dept}',${sBest.idx})">Voir le tarif ↗</button>`
+        : `<div class="price na">${sWarn||'Non tarifé'}</div>`}
+    </div>`;
+
+  let spread='';
+  if(sBest && cFinal!=null){
+    const diff=Math.abs(sBest.final-cFinal);
+    const cheap = winner==='tie'?'égalité':(winner==='sch'?'Schenker':'CLOT');
+    spread=`<div class="spread"><span>Écart : <b>${euro(diff)} €</b></span>
+      <span>${winner==='tie'?'Tarifs identiques':'<b style="color:var(--win)">'+cheap+' est le moins cher</b>'}</span></div>`;
+  }
+  const warns=[sWarn,cWarn].filter(Boolean);
+  const warnHtml = warns.length?`<div class="warn">${warns.join(' ')}</div>`:'';
+
+  const destLabel = name ? (name.startsWith('Département')?name:dept+' - '+name) : ('Dépt '+dept);
+
+  lastResult = (winner==='clot'||winner==='sch') ? {
+    dest: destLabel, poids, npal,
+    winner,
+    clot: cFinal!=null ? {price:cFinal, delai:cDelai, how:cHow} : null,
+    sch: sBest ? {price:sBest.final, mode:sBest.mode, how:sBest.how} : null,
+  } : null;
+
+  const actionsHtml = lastResult ? `
+    <div class="actions">
+      <button type="button" class="actbtn" onclick="copyResult(event)">📋 Copier le résultat</button>
+      <button type="button" class="actbtn" onclick="downloadEml()">✉️ Brouillon Outlook (HTML)</button>
+    </div>` : '';
+
+  out.innerHTML =
+    `<div class="dest"><div class="d"><b>${destLabel}</b> — ${poids} kg · ${npal||0} palette${npal>1?'s':''}</div></div>
+     <div class="cards">${clotCard}${schCard}</div>${spread}${warnHtml}${actionsHtml}`;
+}
+let lastResult = null;
+
+function copyResult(evt){
+  const r = lastResult; if(!r) return;
+  const winnerName = r.winner==='sch' ? 'DB SCHENKER' : 'CLOT';
+  const winnerObj = r.winner==='sch' ? r.sch : r.clot;
+  const otherName = r.winner==='sch' ? 'CLOT' : 'DB Schenker';
+  const otherObj = r.winner==='sch' ? r.clot : r.sch;
+
+  let txt = `Départ : RSL (54180 - Heillecourt)\n\n`;
+  txt += `Destination : ${r.dest}\n\n`;
+  txt += `Poids total : ${r.poids} kg — ${r.npal} palette${r.npal>1?'s':''}\n\n`;
+  txt += `Tarif ${winnerName} — ${euro(winnerObj.price)} €\n`;
+  if(r.winner==='clot') txt += `Délai : ${r.clot.delai}\nBarème : ${r.clot.how}\n`;
+  else txt += `Barème : ${r.sch.mode} — ${r.sch.how}\n`;
+  if(otherObj){
+    txt += `\nAutre transporteur (${otherName}) : ${euro(otherObj.price)} €\n`;
+    txt += `Écart : ${euro(Math.abs(winnerObj.price-otherObj.price))} €\n`;
+  }
+
+  const btn = evt && evt.target ? evt.target.closest('button') : null;
+  const done = ()=>{ if(btn){ const old=btn.textContent; btn.textContent='✅ Copié !'; setTimeout(()=>btn.textContent=old,1600); } };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>alert('Copie impossible — copiez manuellement :\n\n'+txt));
+  } else {
+    alert('Copie impossible — copiez manuellement :\n\n'+txt);
+  }
+}
+
+function downloadEml(){
+  const r = lastResult; if(!r) return;
+  const winnerName = r.winner==='sch' ? 'DB Schenker' : 'CLOT';
+  const winnerObj = r.winner==='sch' ? r.sch : r.clot;
+  const otherName = r.winner==='sch' ? 'CLOT' : 'DB Schenker';
+  const otherObj = r.winner==='sch' ? r.clot : r.sch;
+  const winnerDetail = r.winner==='clot'
+    ? `Délai ${r.clot.delai} — Barème : ${r.clot.how}`
+    : `${r.sch.mode} — ${r.sch.how}`;
+
+  const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#14201c;max-width:520px;">
+    <p style="margin:0 0 10px;">Départ : RSL (54180 - Heillecourt)</p>
+    <p style="margin:0 0 12px;">Destination : <b>${r.dest}</b><br>Poids total : ${r.poids} kg — ${r.npal} palette${r.npal>1?'s':''}</p>
+    <table style="border-collapse:collapse;width:100%;margin-bottom:12px;">
+      <tr><td style="background:#eaf3ed;border-left:4px solid #0f5a3c;padding:12px;">
+        Tarif <b style="color:#c0272d;">${winnerName}</b><br>
+        <span style="font-size:22px;font-weight:bold;">${euro(winnerObj.price)} €</span><br>
+        <span style="color:#41524b;font-size:12.5px;">${winnerDetail}</span>
+      </td></tr>
+    </table>
+    ${otherObj ? `<p style="color:#41524b;font-size:13px;margin:0;">Autre transporteur (${otherName}) : ${euro(otherObj.price)} € — écart de ${euro(Math.abs(winnerObj.price-otherObj.price))} €</p>` : ''}
+  </div>`;
+
+  const subject = `Comparatif transport RSL — ${r.dest} (${winnerName} ${euro(winnerObj.price)} €)`;
+  const eml = `From: \r\nTo: \r\nSubject: ${subject}\r\nX-Unsent: 1\r\nContent-Type: text/html; charset="UTF-8"\r\n\r\n${html}`;
+  const blob = new Blob([eml], {type:'message/rfc822'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'comparatif-transport.eml';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+render();
+
+const TGO_WEBHOOK_URL = 'https://hook.eu2.make.com/wnu38afufcvlqi54q6r60sl4be4swvgd';
+const TGO_FORCE_SYNC_URL = 'https://hook.eu2.make.com/9yzcmda1wvdda82jwynyqwnf83fdwx6e';
+function applyMemorized(data){
+  if(typeof data.tgoClot === 'number'){ el('tgoClot').value = data.tgoClot; }
+  if(typeof data.tgoSchenker === 'number'){ el('tgoSch').value = data.tgoSchenker; }
+  if(typeof data.fraisClot === 'number'){ el('fraisClot').value = data.fraisClot; }
+  if(typeof data.fraisSchenker === 'number'){ el('fraisSch').value = data.fraisSchenker; }
+}
+function fetchTgo(url, okMsg, failMsg){
+  const status = document.getElementById('tgoStatus');
+  return fetch(url).then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); }).then(data=>{
+    applyMemorized(data);
+    if(status) status.textContent = okMsg;
+    render();
+  }).catch(()=>{
+    if(status) status.textContent = failMsg;
+  });
+}
+fetchTgo(TGO_WEBHOOK_URL, 'Valeurs mises à jour automatiquement.', 'Auto indisponible — valeurs par défaut utilisées.');
+el('tgoSaveBtn').addEventListener('click', ()=>{
+  const btn = el('tgoSaveBtn');
+  const status = document.getElementById('tgoStatus');
+  btn.disabled = true; btn.textContent = '⏳ Mémorisation…';
+  if(status) status.textContent = '';
+  const payload = {
+    tgoClot: parseFloat(el('tgoClot').value)||0,
+    tgoSchenker: parseFloat(el('tgoSch').value)||0,
+    fraisClot: parseFloat(el('fraisClot').value)||0,
+    fraisSchenker: parseFloat(el('fraisSch').value)||0
+  };
+  fetch(TGO_FORCE_SYNC_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+    .then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
+    .then(data=>{
+      applyMemorized(data);
+      if(status) status.textContent = 'Valeurs mémorisées — visibles pour tous à la prochaine ouverture.';
+      render();
+    })
+    .catch(()=>{ if(status) status.textContent = 'Mémorisation impossible pour le moment — réessaie dans un instant.'; })
+    .finally(()=>{ btn.disabled = false; btn.textContent = '💾 Mémoriser'; });
+});
+</script>
+</body>
+</html>
